@@ -1,0 +1,45 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      # There is no Sarvam key here, on purpose. So no test can cost a credit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rule, limits, server, listening
+        run: npm test
+      - name: Types and build
+        run: npm run build
+      - name: Size of the built page
+        run: npm run check:size
+      - name: No keys in files, history and built page
+        run: npm run check:secrets
+      - name: The page in Chrome and Safari
+        run: npx playwright install --with-deps chromium webkit && npm run test:page
+      - name: Known holes in the packages we ship
+        run: npm audit --omit=dev --audit-level=high
