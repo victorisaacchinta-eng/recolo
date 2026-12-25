@@ -14,7 +14,7 @@
       "show-*": true
     }
   },
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-none} HEAD -- . ':!README.md' ':!LICENSE' ':!tests' ':!tools' ':!.github' ':!playwright.config.ts'",
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-none} HEAD -- . ':!README.md' ':!LICENSE' ':!tests' ':!tools' ':!.github' ':!playwright.config.ts' || exit 1",
   "headers": [
     {
       "source": "/(.*)",
