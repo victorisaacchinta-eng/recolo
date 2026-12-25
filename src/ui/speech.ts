@@ -1,0 +1,171 @@
+import type { Lang } from '../shared/pages.js';
+import type { Sentence } from '../shared/words.js';
+import type { NoEars } from './ears.js';
+import type { PhotoProblem } from './look.js';
+
+/** Everything the page says when all is well. It speaks the language that was chosen. */
+export const SAY = {
+  intro: {
+    en: 'Read this page, close it, and tell it back in Telugu, Hindi or English. Every line you remember lights up.',
+    te: 'ఈ పేజీ చదవండి, పుస్తకం మూయండి, తెలుగులో మీ మాటల్లో చెప్పండి. గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది.',
+    hi: 'यह पन्ना पढ़िए, किताब बंद कीजिए और हिन्दी में अपने शब्दों में सुनाइए। जो याद रहेगा, वह रोशन हो जाएगा।',
+  },
+  yourPage: {
+    en: 'This is your page. Read it, close it, and tell it back in Telugu, Hindi or English.',
+    te: 'ఇది మీ పేజీ. చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
+    hi: 'यह आपका पन्ना है। पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
+  },
+  oldPageIs: {
+    en: 'The same page in clean letters. Read it, close it, and tell it back in Telugu, Hindi or English.',
+    te: 'అదే పేజీ, స్పష్టమైన అక్షరాల్లో. చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
+    hi: 'वही पन्ना, साफ़ अक्षरों में। पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
+  },
+  firstPart: {
+    en: 'It was long, so I took the first part.',
+    te: 'పేజీ పెద్దగా ఉంది, అందుకే మొదటి భాగం తీసుకున్నాను.',
+    hi: 'पन्ना लंबा था, इसलिए पहला हिस्सा लिया है।',
+  },
+  close: { en: 'Close the book', te: 'పుస్తకం మూయండి', hi: 'किताब बंद कीजिए' },
+  language: { en: 'Language', te: 'భాష', hi: 'भाषा' },
+  readHere: { en: '', te: 'ఈ పేజీని తెలుగులో చదవండి', hi: 'यह पन्ना हिन्दी में पढ़िए' },
+  readEnglish: { en: '', te: 'ఇంగ్లీష్‌లో చదవండి', hi: 'अंग्रेज़ी में पढ़िए' },
+  fromMyBook: { en: 'Use my own book', te: 'నా పుస్తకం', hi: 'मेरी किताब' },
+  oldPage: { en: 'No book here? Take this old page', te: 'పుస్తకం దగ్గర లేదా? ఈ పాత పేజీ తీసుకోండి', hi: 'किताब पास नहीं है? यह पुराना पन्ना लीजिए' },
+  others: { en: 'Or read another page', te: 'లేదా ఇంకో పేజీ చదవండి', hi: 'या कोई और पन्ना पढ़िए' },
+  practice: { en: 'Practice', te: 'ప్రాక్టీస్', hi: 'अभ्यास' },
+  practiceIs: {
+    en: 'This is practice. It cannot hear or read photos yet and only knows sentences that were recorded before.',
+    te: 'ఇది ప్రాక్టీస్ మాత్రమే. దీనికి ఇంకా వినపడదు, ఫోటోలు చదవలేదు. ముందే సిద్ధం చేసిన వాక్యాలే తెలుసు.',
+    hi: 'यह केवल अभ्यास है। यह अभी सुन नहीं सकता, फ़ोटो नहीं पढ़ सकता और सिर्फ़ पहले से तैयार वाक्य जानता है।',
+  },
+  yourVoice: {
+    en: 'Your voice and your photo go to Sarvam AI to be understood. Recolo saves no voice, no photo and no text. Sarvam may keep a photo for up to 45 days.',
+    te: 'మీ గొంతు, మీ ఫోటో అర్థం చేసుకోవడానికి Sarvam AI కి వెళ్తాయి. Recolo గొంతును, ఫోటోను, మాటలను దాచుకోదు. Sarvam ఫోటోను 45 రోజుల వరకు ఉంచుకోవచ్చు.',
+    hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती है। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
+  },
+
+  tell: { en: 'Tell me what you remember.', te: 'గుర్తున్నది చెప్పండి.', hi: 'जो याद है, सुनाइए।' },
+  listening: { en: 'Listening.', te: 'వింటున్నాను.', hi: 'सुनाइए, सब सुनाई दे रहा है।' },
+  goOn: { en: 'Go on.', te: 'చెప్పండి.', hi: 'आगे बताइए।' },
+  allow: { en: 'Allow the microphone, please.', te: 'మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.', hi: 'माइक्रोफ़ोन की अनुमति दीजिए।' },
+  start: {
+    en: 'Start anywhere. One small thing is enough.',
+    te: 'ఎక్కడి నుంచైనా మొదలుపెట్టండి. ఒక్క చిన్న విషయం చాలు.',
+    hi: 'कहीं से भी शुरू कीजिए। एक छोटी सी बात भी काफ़ी है।',
+  },
+  notHere: {
+    en: 'I hear you, but I do not find this on the page. Tell me something else you remember.',
+    te: 'మీ మాట వినపడింది, కానీ అది ఈ పేజీలో కనిపించలేదు. గుర్తున్న ఇంకో విషయం చెప్పండి.',
+    hi: 'आपकी बात सुनी, पर वह इस पन्ने पर नहीं मिली। जो और याद हो, वह बताइए।',
+  },
+  more: { en: 'Yes. Say a little more.', te: 'అవును. ఇంకొంచెం చెప్పండి.', hi: 'हाँ। थोड़ा और बताइए।' },
+  andThen: {
+    en: 'Good. And what about it? Say a little more.',
+    te: 'బాగుంది. దాని గురించి ఇంకొంచెం చెప్పండి.',
+    hi: 'अच्छा। उसके बारे में थोड़ा और बताइए।',
+  },
+  allRight: {
+    en: 'That is all right. Go on with anything else you remember.',
+    te: 'పర్వాలేదు. గుర్తున్న ఇంకేదైనా చెప్పండి.',
+    hi: 'कोई बात नहीं। जो और याद हो, वह बताइए।',
+  },
+  catchingUp: { en: 'One moment, the light is on its way.', te: 'ఒక్క క్షణం, వెలుగు వస్తోంది.', hi: 'एक पल, रोशनी आ रही है।' },
+  sendAgain: { en: 'Send again', te: 'మళ్ళీ పంపండి', hi: 'फिर भेजिए' },
+  asleep: { en: 'I stopped listening. Press to go on', te: 'వినడం ఆపాను. కొనసాగించడానికి నొక్కండి', hi: 'सुनना रुक गया है। आगे बढ़ने के लिए दबाइए' },
+  helpMe: { en: 'Ask me', te: 'నన్ను అడగండి', hi: 'मुझसे पूछिए' },
+  done: { en: 'I am done', te: 'అయిపోయింది', hi: 'हो गया' },
+  forgot: { en: 'I do not remember', te: 'గుర్తు లేదు', hi: 'याद नहीं' },
+  type: { en: 'Type', te: 'టైప్', hi: 'लिखें' },
+  speak: { en: 'Speak', te: 'మాట్లాడతా', hi: 'बोलें' },
+  pick: { en: 'Pick', te: 'ఎంపిక', hi: 'चुनें' },
+  typeHere: { en: 'Type what you remember', te: 'గుర్తున్నది టైప్ చేయండి', hi: 'जो याद है, लिखिए' },
+  answerHere: { en: 'Your answer', te: 'మీ జవాబు', hi: 'आपका जवाब' },
+  sayIt: { en: 'Say it', te: 'చెప్పండి', hi: 'बताइए' },
+  pickWords: { en: 'Practice. Pick what you say:', te: 'ప్రాక్టీస్. మీరు చెప్పేది ఎంచుకోండి:', hi: 'अभ्यास। आप क्या कहेंगे, चुनिए:' },
+  pickAnswer: { en: 'Practice. Pick an answer:', te: 'ప్రాక్టీస్. జవాబు ఎంచుకోండి:', hi: 'अभ्यास। जवाब चुनिए:' },
+  unknown: {
+    en: 'Practice does not know this sentence. It only knows the recorded ones.',
+    te: 'ప్రాక్టీస్‌కి ఈ వాక్యం తెలియదు. ముందే సిద్ధం చేసిన వాక్యాలే తెలుసు.',
+    hi: 'अभ्यास यह वाक्य नहीं जानता। वह सिर्फ़ पहले से तैयार वाक्य जानता है।',
+  },
+
+  whole: { en: 'You told back the whole page.', te: 'పేజీ మొత్తం చెప్పేశారు.', hi: 'आपने पूरा पन्ना सुना दिया।' },
+  oneGotAway: {
+    en: 'One got away. It is the dimmer one. Read it once more.',
+    te: 'ఒకటి మిగిలిపోయింది. మసకగా ఉన్నది అదే. దాన్ని ఇంకోసారి చదవండి.',
+    hi: 'एक छूट गई, वही जो धुंधली है। उसे एक बार और पढ़िए।',
+  },
+  someGotAway: {
+    en: 'The dimmer ones got away. Read them once more.',
+    te: 'మసకగా ఉన్నవి మిగిలిపోయాయి. వాటిని ఇంకోసారి చదవండి.',
+    hi: 'जो धुंधली हैं, वे छूट गईं। उन्हें एक बार और पढ़िए।',
+  },
+  onceMore: { en: 'Shall we read it once more?', te: 'ఇంకోసారి చదువుదామా?', hi: 'एक बार और पढ़ें?' },
+  closeAgain: { en: 'Close it again', te: 'మళ్ళీ మూయండి', hi: 'फिर बंद कीजिए' },
+  next: { en: 'Read the next page', te: 'తర్వాతి పేజీ చదవండి', hi: 'अगला पन्ना पढ़िए' },
+
+  looking: { en: 'Looking at your photo.', te: 'మీ ఫోటో చూస్తున్నాను.', hi: 'आपकी फ़ोटो देखी जा रही है।' },
+  readingIt: { en: 'Reading your page.', te: 'మీ పేజీ చదువుతున్నాను.', hi: 'आपका पन्ना पढ़ा जा रहा है।' },
+  readingLong: {
+    en: 'This takes longer than usual. You can wait, or read one of our pages.',
+    te: 'మామూలు కంటే ఎక్కువ సేపు పడుతోంది. ఆగవచ్చు, లేదా మా పేజీ చదవవచ్చు.',
+    hi: 'इसमें ज़्यादा समय लग रहा है। आप रुक सकते हैं, या हमारा कोई पन्ना पढ़ सकते हैं।',
+  },
+  practiceRead: {
+    en: 'Your photo is good, every line can be seen. Practice cannot read it yet, so take the old page here instead.',
+    te: 'మీ ఫోటో బాగుంది, అన్ని వరుసలూ కనిపిస్తున్నాయి. ప్రాక్టీస్ దాన్ని ఇంకా చదవలేదు, అందుకే ఇక్కడి పాత పేజీ తీసుకోండి.',
+    hi: 'आपकी फ़ोटो अच्छी है, हर पंक्ति दिखती है। अभ्यास इसे अभी पढ़ नहीं सकता, इसलिए यहाँ का पुराना पन्ना लीजिए।',
+  },
+  takeOld: { en: 'Take the old page', te: 'పాత పేజీ తీసుకోండి', hi: 'पुराना पन्ना लीजिए' },
+  anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో తీయండి', hi: 'दूसरी फ़ोटो लीजिए' },
+} as const satisfies Record<string, Sentence>;
+
+export const NO_EARS: Record<NoEars, Sentence> = {
+  'not-allowed': {
+    en: 'The microphone is off for this page. You can type instead. To speak, tap the icon beside the address and allow the microphone.',
+    te: 'ఈ పేజీకి మైక్రోఫోన్ ఆఫ్‌లో ఉంది. టైప్ చేయవచ్చు. మాట్లాడాలంటే, అడ్రస్ పక్కన ఉన్న గుర్తును నొక్కి మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.',
+    hi: 'इस पन्ने के लिए माइक्रोफ़ोन बंद है। आप लिखकर बता सकते हैं। बोलने के लिए पते के पास वाला निशान दबाकर माइक्रोफ़ोन की अनुमति दीजिए।',
+  },
+  'not-here': {
+    en: 'I cannot hear you here. You can type instead, or open this page in Chrome or Safari.',
+    te: 'ఇక్కడ మీ మాట వినపడదు. టైప్ చేయవచ్చు, లేదా ఈ పేజీని Chrome లేదా Safari లో తెరవండి.',
+    hi: 'यहाँ आपकी आवाज़ नहीं सुनाई देती। आप लिखकर बता सकते हैं, या यह पन्ना Chrome या Safari में खोलिए।',
+  },
+};
+
+export const BAD_PHOTO: Record<PhotoProblem | 'not-a-picture', Sentence> = {
+  dark: {
+    en: 'It is too dark to read. Take the book closer to a lamp or a window and try once more.',
+    te: 'చదవడానికి చీకటిగా ఉంది. పుస్తకాన్ని దీపం దగ్గరకో కిటికీ దగ్గరకో తీసుకెళ్ళి ఇంకోసారి తీయండి.',
+    hi: 'पढ़ने के लिए बहुत अँधेरा है। किताब को लैंप या खिड़की के पास ले जाकर एक बार और खींचिए।',
+  },
+  blurred: {
+    en: 'The letters are blurred. Hold the phone still above the page for a moment, then take it.',
+    te: 'అక్షరాలు మసకగా ఉన్నాయి. ఫోన్‌ను పేజీ పైన ఒక్క క్షణం కదలకుండా పట్టుకుని తీయండి.',
+    hi: 'अक्षर धुंधले हैं। फ़ोन को पन्ने के ऊपर एक पल स्थिर रखिए, फिर खींचिए।',
+  },
+  far: {
+    en: 'The letters are very small. Come closer, until one page fills the picture.',
+    te: 'అక్షరాలు చాలా చిన్నగా ఉన్నాయి. ఒక పేజీ ఫోటో నిండా వచ్చేలా దగ్గరకు రండి.',
+    hi: 'अक्षर बहुत छोटे हैं। इतना पास आइए कि एक पन्ना पूरी फ़ोटो में आ जाए।',
+  },
+  'no-lines': {
+    en: 'I do not see lines of text here. Lay the book flat and take one page from above.',
+    te: 'ఇక్కడ అక్షరాల వరుసలు కనిపించడం లేదు. పుస్తకాన్ని సమంగా పెట్టి ఒక పేజీని పై నుంచి తీయండి.',
+    hi: 'यहाँ लिखी हुई पंक्तियाँ नहीं दिख रहीं। किताब को सीधा रखकर ऊपर से एक पन्ना खींचिए।',
+  },
+  'not-a-picture': {
+    en: 'I cannot open this file. Take a photo with your phone, or choose a JPEG or PNG.',
+    te: 'ఈ ఫైల్ తెరవలేకపోతున్నాను. ఫోన్‌తో ఫోటో తీయండి, లేదా JPEG, PNG ఎంచుకోండి.',
+    hi: 'यह फ़ाइल नहीं खुल रही। फ़ोन से फ़ोटो लीजिए, या JPEG या PNG चुनिए।',
+  },
+};
+
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** What was reached, never what is missing to a full mark. It is a lamp, not an exam. */
+export function youLit(lang: Lang, lines: number): string {
+  if (lang === 'te') return lines === 1 ? 'మీరు ఒక వాక్యం వెలిగించారు.' : `మీరు ${lines} వాక్యాలు వెలిగించారు.`;
+  if (lang === 'hi') return lines === 1 ? 'आपने एक पंक्ति रोशन की।' : `आपने ${lines} पंक्तियाँ रोशन कीं।`;
+  return `You lit ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'}.`;
+}

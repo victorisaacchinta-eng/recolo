@@ -1,0 +1,466 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from 'react';
+import { LANGS, PAGES, type Lang } from '../shared/pages.js';
+import { TROUBLE, type Sentence } from '../shared/words.js';
+import type { LineLight } from './darkness.js';
+import { answersFor, sentencesFor } from './practice.js';
+import { Sheet } from './Sheet.js';
+import type { Sounds } from './sounds.js';
+import { SAY, youLit } from './speech.js';
+import type { Note, Telling, View } from './telling.js';
+
+const NAMES: Record<Lang, string> = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
+
+interface Side {
+  telling: Telling;
+  view: View;
+  /** Says a sentence in the language of the buttons. */
+  t(sentence: Sentence): string;
+}
+
+function lightsOf({ phase, page, lit, question }: View): LineLight[] {
+  return page.passages.map((_, line) => {
+    if (lit.includes(line)) return 'lit';
+    return phase === 'question' && question?.idea === line ? 'asked' : 'dark';
+  });
+}
+
+/** At the end the lamp comes on. If lines got away it stays a little lower, so they are dimmer than the lit ones. */
+function lampOf({ phase, page, lit }: View): number {
+  if (phase === 'telling' || phase === 'question') return 0;
+  return phase === 'end' && lit.length > 0 && lit.length < page.passages.length ? 0.64 : 1;
+}
+
+const gently = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
+  const view = useSyncExternalStore(telling.subscribe, telling.snapshot);
+  const sheet = useRef<HTMLElement>(null);
+  const [tops, setTops] = useState<number[]>([]);
+  const { phase, page, ui } = view;
+  const t = useCallback((sentence: Sentence) => sentence[ui], [ui]);
+  const side: Side = { telling, view, t };
+  const isTelling = phase === 'telling' || phase === 'question';
+
+  useEffect(() => {
+    document.documentElement.lang = ui;
+  }, [ui]);
+  useLayoutEffect(() => {
+    if (phase === 'question') return;
+    // In the dark the words and buttons under the page look after themselves.
+    // On a phone the new sentence stands above the page, and people are often further down.
+    if (phase !== 'telling') scrollTo({ top: 0, behavior: gently() });
+    // The pressed button is gone now. The heading takes over, so the keyboard and a screen reader go on from there.
+    if (phase !== 'reading' && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>('.margin h1')?.focus({ preventScroll: true });
+    }
+  }, [phase, page]);
+
+  return (
+    <main className="table" data-phase={phase} data-hush={isTelling && view.busy}>
+      <div className="lamplight" aria-hidden="true" />
+      <header className="name">
+        <span lang="en">Recolo</span>
+        {view.mode === 'practice' && <span className="practice">{t(SAY.practice)}</span>}
+        <Languages {...side} />
+      </header>
+      <div className="book" key={page.id}>
+        <div className="verso" aria-hidden="true" />
+        {phase === 'photo' && view.photo ? (
+          <Photo photo={view.photo} />
+        ) : (
+          <Sheet
+            page={page}
+            lamp={lampOf(view)}
+            lights={lightsOf(view)}
+            onLines={setTops}
+            sheet={sheet}
+            translated={view.translated && ui !== 'en' ? ui : undefined}
+            sounds={sounds}
+          />
+        )}
+      </div>
+      <section className="margin">
+        {phase === 'photo' && <Photographing {...side} />}
+        {phase === 'reading' && <Reading {...side} />}
+        {isTelling && <Remembering {...side} tops={tops} />}
+        {phase === 'end' && <End {...side} />}
+      </section>
+      <Announcer view={view} />
+    </main>
+  );
+}
+
+/** For people who cannot see the light. */
+function Announcer({ view }: { view: View }) {
+  const line = view.lit.at(-1);
+  const words = line === undefined ? '' : `${view.page.passages[line]!.text} ${view.lit.length} of ${view.page.passages.length}.`;
+  return (
+    <p className="only-heard" role="status" lang="en">
+      {words}
+    </p>
+  );
+}
+
+function Hint({ view, t }: Side) {
+  return view.hint ? (
+    <p className="hint" role="alert">
+      {t(view.hint)}
+    </p>
+  ) : null;
+}
+
+function Languages({ telling, view, t }: Side) {
+  return (
+    <fieldset className="languages">
+      <legend className="only-heard">{t(SAY.language)}</legend>
+      {LANGS.map((lang) => (
+        <label key={lang}>
+          <input type="radio" name="lang" value={lang} checked={view.lang === lang} onChange={() => telling.chooseLang(lang)} />
+          <span lang={lang}>{NAMES[lang]}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Opens the camera on a phone and the files on a computer. */
+function PhotoButton({ telling, children, className }: { telling: Telling; children: string; className: string }) {
+  const chosen = (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.target.files ?? [];
+    event.target.value = '';
+    if (file) void telling.usePhoto(file);
+  };
+  return (
+    <label className={`photo-button ${className}`}>
+      <input type="file" accept="image/*" onChange={chosen} />
+      {children}
+    </label>
+  );
+}
+
+function OtherPages({ telling, view, t }: Side) {
+  return (
+    <div className="others">
+      <p>{t(SAY.others)}</p>
+      <ul>
+        {PAGES.filter((page) => page !== view.page || view.phase === 'photo').map((page) => (
+          <li key={page.id}>
+            <button type="button" className="quiet" onClick={() => telling.choosePage(page.id)}>
+              {(view.ui !== 'en' && page.translated?.[view.ui].title) || <span lang="en">{page.title}</span>}
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="quiet" onClick={() => void telling.useOldPage()}>
+            {t(SAY.oldPage)}
+          </button>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function Reading(side: Side) {
+  const { telling, view, t } = side;
+  const { closed, page, ui } = view;
+  const locked = closed !== undefined && !['again', 'slow', 'busy', 'broken'].includes(closed);
+  return (
+    <>
+      <h1 className="above">{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
+      <Hint {...side} />
+      {closed && (
+        <p className="hint" role="alert">
+          {t(TROUBLE[closed === 'slow' || closed === 'busy' ? 'broken' : closed])}
+        </p>
+      )}
+      {!locked && (
+        <div className="handy">
+          <button type="button" className="main" onClick={() => void telling.closeBook()}>
+            {t(SAY.close)}
+          </button>
+          <PhotoButton telling={telling} className="second">
+            {t(SAY.fromMyBook)}
+          </PhotoButton>
+        </div>
+      )}
+      {ui !== 'en' && page.translated && (
+        <button type="button" className="quiet read-here" onClick={() => telling.readTranslated(!view.translated)}>
+          {t(view.translated ? SAY.readEnglish : SAY.readHere)}
+        </button>
+      )}
+      <OtherPages {...side} />
+      <p className="small">{t(view.mode === 'practice' ? SAY.practiceIs : SAY.yourVoice)}</p>
+    </>
+  );
+}
+
+/* A photo of a page */
+
+function Photo({ photo }: { photo: NonNullable<View['photo']> }) {
+  return (
+    <div className="sheet photo" data-state={photo.state}>
+      <img src={photo.url} alt="" />
+      <div className="reading-light" aria-hidden="true" />
+    </div>
+  );
+}
+
+function Photographing(side: Side) {
+  const { telling, view, t } = side;
+  const { state } = view.photo!;
+  const works = state === 'looking' || state === 'reading';
+  return (
+    <>
+      {works && (
+        <h1 className="above" role="status">
+          {t(state === 'looking' ? SAY.looking : SAY.readingIt)}
+        </h1>
+      )}
+      {view.hint && (works ? <Hint {...side} /> : <h1 className="above">{t(view.hint)}</h1>)}
+      {!works && (
+        <div className="handy">
+          {state === 'good' ? (
+            <button type="button" className="main" onClick={() => void telling.useOldPage()}>
+              {t(SAY.takeOld)}
+            </button>
+          ) : (
+            <PhotoButton telling={telling} className="main">
+              {t(SAY.anotherPhoto)}
+            </PhotoButton>
+          )}
+        </div>
+      )}
+      {(!works || view.hint) && <OtherPages {...side} />}
+    </>
+  );
+}
+
+/* In the dark */
+
+const GAP = 14;
+
+/** Every note stands beside the line it lit. If two want the same place, the later one moves down. */
+function useNotePlaces(count: number, wanted: number[], start: number) {
+  const list = useRef<HTMLOListElement>(null);
+  const [places, setPlaces] = useState<{ tops: number[]; height: number }>({ tops: [], height: 0 });
+  const key = wanted.join();
+  useLayoutEffect(() => {
+    const notes = [...(list.current?.children ?? [])] as HTMLElement[];
+    const order = notes.map((_, i) => i).sort((a, b) => (wanted[a] ?? 0) - (wanted[b] ?? 0) || a - b);
+    const tops: number[] = [];
+    let free = 0;
+    for (const i of order) {
+      const top = Math.max(free, (wanted[i] ?? 0) - start);
+      tops[i] = top;
+      free = top + notes[i]!.offsetHeight + GAP;
+    }
+    setPlaces({ tops, height: Math.max(0, free - GAP) });
+    // `key` stands for the numbers in `wanted`.
+  }, [count, key, start]);
+  return { list, ...places };
+}
+
+function bringIntoSight(words: HTMLElement, lines: Element[]): void {
+  const bar = document.querySelector<HTMLElement>('.now .handy');
+  const covered = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
+  const bottom = innerHeight - covered;
+  const boxes = lines.map((line) => line.getBoundingClientRect());
+  const down = Math.max(0, words.getBoundingClientRect().bottom + 12 - bottom, ...boxes.map((box) => box.bottom + 40 - bottom));
+  const top = Math.min(down, ...boxes.map((box) => box.top - 48));
+  if (Math.abs(top) > 2) scrollBy({ top, behavior: gently() });
+}
+
+function Remembering({ tops, ...side }: Side & { tops: number[] }) {
+  const { telling, view, t } = side;
+  const { question } = view;
+  const [start, setStart] = useState(0);
+  const area = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // How far below the top edge of the page the notes begin.
+    const update = () => setStart(area.current?.offsetTop ?? 0);
+    update();
+    const watcher = new ResizeObserver(update);
+    if (head.current) watcher.observe(head.current);
+    return () => watcher.disconnect();
+  }, []);
+
+  const notes: (Note & { asks?: boolean })[] = question
+    ? [...view.notes, { id: 0, text: question.text, line: question.idea, asks: true }]
+    : [...view.notes];
+  const places = useNotePlaces(notes.length, notes.map((note) => tops[note.line] ?? 0), start);
+  const [typing, setTyping] = useState(false);
+  const canSpeak = view.maySpeak;
+  const practice = view.mode === 'practice';
+  const showField = practice ? typing : typing || !canSpeak || view.hearing === 'off';
+  const tail = useRef<HTMLSpanElement>(null);
+  const seen = useRef(view.lit.length);
+  useLayoutEffect(() => {
+    // The lines that light up are always in sight, that moment is what everybody came for.
+    // As far as there is room, the newest words under the page are too. A question comes before both.
+    const fresh = question ? [] : view.lit.slice(seen.current);
+    seen.current = view.lit.length;
+    bringIntoSight(tail.current!, fresh.map((line) => document.querySelector(`[data-line="${line}"]`)!));
+  }, [view.lit, view.notes.length, view.loose, view.hint, view.hearing, question]);
+
+  const other = () => {
+    if (!practice && showField) void telling.speakInstead();
+    if (!practice && !showField) telling.typeInstead();
+    setTyping(!showField);
+  };
+
+  return (
+    <>
+      <div className="above" ref={head}>
+        <h1 className="prompt" tabIndex={-1}>
+          {t(SAY.tell)}
+        </h1>
+      </div>
+      <div className="notes" ref={area}>
+        <ol ref={places.list} style={{ minHeight: places.height }}>
+          {notes.map((note, i) => (
+            <li
+              key={note.id}
+              className={note.asks ? 'asks' : undefined}
+              style={{ transform: `translateY(${places.tops[i] ?? 0}px)` }}
+            >
+              {note.asks ? (
+                <p role="alert" lang={question!.lang}>
+                  {note.text}
+                </p>
+              ) : (
+                note.text
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="now">
+        {view.loose && <p className="loose">{view.loose}</p>}
+        {view.hearing === 'on' && (
+          <p className="listening" data-speaking={view.speaking || view.busy}>
+            <span>{t(view.speaking || view.busy ? SAY.goOn : SAY.listening)}</span>
+            <span className="pencil" aria-hidden="true" />
+          </p>
+        )}
+        {view.hearing === 'starting' && <p className="listening">{t(SAY.allow)}</p>}
+        <Hint {...side} />
+        {view.stuck && (
+          <button type="button" className="main" onClick={() => telling.sendAgain()}>
+            {t(SAY.sendAgain)}
+          </button>
+        )}
+        {view.hearing === 'asleep' && (
+          <button type="button" className="main" onClick={() => void telling.speakInstead()}>
+            {t(SAY.asleep)}
+          </button>
+        )}
+        {practice && !typing && <Recorded {...side} />}
+        <span ref={tail} className="tail" />
+        <div className="handy">
+          {showField && <Field {...side} />}
+          <div className="actions">
+            <button type="button" className="second" onClick={() => void telling.done()}>
+              {t(question ? SAY.forgot : SAY.done)}
+            </button>
+            {!question && (
+              <button type="button" className="quiet" onClick={() => void telling.help()}>
+                {t(SAY.helpMe)}
+              </button>
+            )}
+            {(practice || (canSpeak && view.hearing !== 'asleep')) && (
+              <button type="button" className="quiet" onClick={other}>
+                {t(!showField ? SAY.type : practice ? SAY.pick : SAY.speak)}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Recorded({ telling, view, t }: Side) {
+  const said = [...view.notes.map((note) => note.text), view.loose];
+  const list = view.question
+    ? answersFor(view.page, view.question.idea, view.question.lang).filter((one) => one !== view.loose)
+    : sentencesFor(view.page, view.lang, telling.dark, said);
+  if (list.length === 0) return null;
+  return (
+    <div className="recorded">
+      <p>{t(view.question ? SAY.pickAnswer : SAY.pickWords)}</p>
+      <ul>
+        {list.map((text) => (
+          <li key={text}>
+            <button type="button" className="quiet" disabled={view.busy} onClick={() => telling.say(text)}>
+              {text}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Field({ telling, view, t }: Side) {
+  const [text, setText] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    telling.say(text);
+    setText('');
+  };
+  return (
+    <form className="field" onSubmit={submit}>
+      <label htmlFor="words">{t(view.question ? SAY.answerHere : SAY.typeHere)}</label>
+      <div>
+        <input
+          id="words"
+          value={text}
+          maxLength={400}
+          autoComplete="off"
+          enterKeyHint="send"
+          autoFocus
+          onChange={(event) => setText(event.target.value)}
+        />
+        <button type="submit" className="second" disabled={!text.trim()}>
+          {t(SAY.sayIt)}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* The lamp is on again */
+
+function End(side: Side) {
+  const { telling, view, t } = side;
+  const all = view.page.passages.length;
+  const lit = view.lit.length;
+  const missing = all - lit;
+  const next = PAGES[(PAGES.indexOf(view.page) + 1) % PAGES.length]!;
+  return (
+    <>
+      <div className="above" role="status">
+        <h1 className="result" tabIndex={-1}>
+          {lit === 0 ? t(SAY.onceMore) : missing === 0 ? t(SAY.whole) : youLit(view.ui, lit)}
+        </h1>
+        {lit > 0 && missing > 0 && <p className="prompt">{t(missing === 1 ? SAY.oneGotAway : SAY.someGotAway)}</p>}
+      </div>
+      <div className="handy">
+        {missing === 0 ? (
+          <button type="button" className="main" onClick={() => telling.choosePage(next.id)}>
+            {t(SAY.next)}
+          </button>
+        ) : (
+          <button type="button" className="main" onClick={() => void telling.closeBook()}>
+            {t(SAY.closeAgain)}
+          </button>
+        )}
+        <PhotoButton telling={telling} className="second">
+          {t(SAY.fromMyBook)}
+        </PhotoButton>
+      </div>
+      <OtherPages {...side} />
+    </>
+  );
+}
