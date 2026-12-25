@@ -84,6 +84,16 @@ export interface Outline {
   names: string[];
 }
 
+/**
+ * For a question that is none. The model sometimes writes the answer itself,
+ * mostly in Telugu and Hindi. The line in question glows while this is asked.
+ */
+const WHAT_WAS_HERE: Record<Lang, string> = {
+  te: 'ఇక్కడ ఏం రాసి ఉందో గుర్తుందా?',
+  hi: 'यहाँ क्या लिखा था, याद है?',
+  en: 'Do you remember what stood here?',
+};
+
 const LEAST_LINES = 3;
 const MOST_LINES = 8;
 
@@ -103,6 +113,7 @@ export function pageFrom(title: string, snippets: readonly string[], outline: Ou
     if (!Number.isInteger(last) || last <= from) continue;
     if (wordsIn(idea) < 2 || idea.length > 160) return undefined;
     if (Object.values(question).some((one) => one.length < 4 || one.length > 200)) return undefined;
+    for (const lang of ['te', 'hi', 'en'] as const) if (!question[lang].endsWith('?')) question[lang] = WHAT_WAS_HERE[lang];
     passages.push({ text: snippets.slice(from, last).join(' '), idea, question });
     from = last;
   }
