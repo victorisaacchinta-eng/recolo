@@ -11,7 +11,8 @@ import { answersFor } from './practice.js';
 import { Refused, type Server } from './server.js';
 import { BAD_PHOTO, NO_EARS, SAY } from './speech.js';
 
-export type Phase = 'photo' | 'reading' | 'telling' | 'question' | 'end';
+/** cover: the closed book under the lamp, before anything else. Once open, it only comes back with a new visit. */
+export type Phase = 'cover' | 'photo' | 'reading' | 'telling' | 'question' | 'end';
 
 export interface Note {
   id: number;
@@ -149,7 +150,7 @@ export class Telling {
     lang: Lang | undefined,
   ) {
     this.view = {
-      phase: 'reading',
+      phase: 'cover',
       page: PAGES[0]!,
       lang,
       ui: lang ?? 'en',
@@ -192,6 +193,10 @@ export class Telling {
 
   private get isTelling(): boolean {
     return this.view.phase === 'telling' || this.view.phase === 'question';
+  }
+
+  openBook(): void {
+    if (this.view.phase === 'cover') this.show({ phase: 'reading' });
   }
 
   choosePage(id: string): void {

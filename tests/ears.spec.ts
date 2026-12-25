@@ -47,6 +47,7 @@ test('speaks for a while, is asked, answers, and the lamp comes on', async ({ pa
   });
   await page.goto('/');
   await expect(page.getByText(SAY.yourVoice[lang])).toBeVisible();
+  await page.getByRole('button', { name: SAY.open[lang] }).click();
   await page.getByRole('button', { name: SAY.close[lang] }).click();
   await expect(page.locator('.listening')).toBeVisible();
   await expect(page.locator('[data-light=lit]')).toHaveCount(6, { timeout: 30_000 });
@@ -64,6 +65,7 @@ test('without a microphone the page says what to do, and typing works', async ({
   });
   await page.goto('/');
   await expect(page.getByText(SAY.yourVoice[lang])).toBeVisible();
+  await page.getByRole('button', { name: SAY.open[lang] }).click();
   await page.getByRole('button', { name: SAY.close[lang] }).click();
   await expect(page.getByRole('alert')).toContainText(NO_EARS['not-allowed'][lang]);
   await page.locator('#words').fill('కాకి తాగేసింది.');

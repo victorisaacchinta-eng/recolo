@@ -47,9 +47,9 @@ export class Sounds {
     source.start(Math.max(context.currentTime, asked));
   }
 
-  /** The cover falls on the pages. */
-  close(): void {
-    void this.play('close', 0.5);
+  /** The cover falls on the pages. It is heard when it lands, not when it starts to turn. */
+  close(afterMs: number): void {
+    void this.play('close', 0.5, afterMs);
   }
 
   line(line: number): void {

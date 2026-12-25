@@ -2,11 +2,11 @@
 
 Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you remember lights up.
 
-We forget most of what we read, and we notice it only when somebody asks. Recolo asks. You read one page of an English book, or one of our own pages in English, Telugu or Hindi. Then the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
+We forget most of what we read, and we notice it only when somebody asks. Recolo asks. A book stands under a lamp. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
 
 **Try it:** https://recolo-read.vercel.app
 
-While the word "Practice" stands at the top, the page plays with recorded answers. It cannot hear you and cannot read your own book yet.
+Allow the microphone, close the book and start anywhere. If you cannot speak right now, press "Type". There is a limit for each visitor and day, because every sentence costs a little. If the word "Practice" stands at the top, the page plays with recorded answers and cannot hear you.
 
 ## Start it on your computer
 
@@ -37,7 +37,7 @@ The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 - **Prism** judges every sentence.
 - **Bulbul** asks the questions aloud.
 
-The code for all five is there. On 25 December it has only been tested with invented answers, not yet with a real key.
+All five have answered with a real key since 25 December. The first sentence typed in Telugu on the live page came back with 97 for the line it told and at most 4 for the six others.
 
 Around them: TypeScript, React and Vite for the page, Vercel Functions in Mumbai for the server, Upstash Redis for the limits, Vitest and Playwright for the tests.
 
@@ -55,7 +55,7 @@ A photo is made smaller in your browser before it is sent, and the place where i
 | `src/server` | Reading, hearing, judging, asking, and the limits |
 | `src/ui` | The table, the lamp, the microphone, the camera |
 | `api` | The ways into the server |
-| `public` | Type, sounds and the photo of the old page |
+| `public` | Type, sounds, the cover and the photo of the old page |
 | `tests` | Everything that is checked on every change |
 
 `npm test` needs a Redis on port 6379, for example `docker run -p 6379:6379 redis:7-alpine`. `npm run test:page` opens the page in a browser and uses it.
@@ -64,4 +64,6 @@ A photo is made smaller in your browser before it is sent, and the place where i
 
 A team of four, for the Sarvam Year-End Hackathon, 25 to 30 December 2026.
 
-The code is under the MIT License. The type is Literata and Anek, both under the SIL Open Font License. The notes of the harp and the falling book cover come from the Versilian Community Sample Library, CC0. The old page is from a copy of Alice's Adventures in Wonderland printed in Chicago in 1900, scanned by the Library of Congress, in the public domain.
+The code is under the MIT License. The start screen is remixed from three free pages by Instalanding, also MIT: the lamp and its beams from [Stage Light Launch Page](https://instalanding.ai/prompt/stage-light-launch-page), the fold of the cover from [Foldwise AI Product Designer Page](https://instalanding.ai/prompt/foldwise-ai-product-designer-page), the words that light one by one from [Speech Console Dashboard](https://instalanding.ai/prompt/speech-console-dashboard).
+
+The cover is from a copy of [The Fables of Aesop](https://archive.org/details/fablesofaesopwit00herr), New York, Hurd and Houghton, 1869, scanned by the Boston Public Library and not in copyright. The gilded bird at the top left stands well for our first page. The type is Literata and Anek, both under the SIL Open Font License. The notes of the harp and the falling book cover come from the Versilian Community Sample Library, CC0. The old page is from a copy of Alice's Adventures in Wonderland printed in Chicago in 1900, scanned by the Library of Congress, in the public domain.
