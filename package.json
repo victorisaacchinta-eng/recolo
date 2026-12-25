@@ -1,0 +1,34 @@
+{
+  "name": "recolo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read a page, close it, tell it back in Telugu, Hindi or English. Every line you remember lights up.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "types": "tsc --noEmit",
+    "test": "vitest run --exclude 'tests/*.spec.ts'",
+    "test:page": "playwright test",
+    "check:secrets": "node tools/check-secrets.mjs",
+    "check:size": "node tools/check-size.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

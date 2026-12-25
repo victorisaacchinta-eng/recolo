@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vercel/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# Keys never belong into this folder in a file that git sees.
+.env
+.env.*
+!.env.example
