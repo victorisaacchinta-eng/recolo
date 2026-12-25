@@ -1,0 +1,67 @@
+# Recolo
+
+Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you remember lights up.
+
+We forget most of what we read, and we notice it only when somebody asks. Recolo asks. You read one page of an English book, or one of our own pages in English, Telugu or Hindi. Then the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
+
+**Try it:** https://recolo-read.vercel.app
+
+While the word "Practice" stands at the top, the page plays with recorded answers. It cannot hear you and cannot read your own book yet.
+
+## Start it on your computer
+
+You need Node 22.
+
+```
+git clone https://github.com/victorisaacchinta-eng/recolo.git
+cd recolo
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. No key is needed. Recolo then runs in practice mode with recorded answers. That is enough to see everything except your own voice and your own book.
+
+## How a line lights
+
+Sarvam Prism gives a number for each line: did the speaker say this? Our own code decides. Below 90 the line stays dark. We would rather miss a line than light a wrong one, because a missed line can still be asked about at the end.
+
+On 24 December we typed 82 sentences in Telugu, Hindi, English and mixed into Sarvam's playground and wrote down what Prism answered. 53 lines were really said in them: 50 lit up, 3 were missed, and nothing lit that was not said. We wrote these sentences ourselves, so they do not prove how well it works with other people's voices. The recorded numbers go through the rule again on every change.
+
+The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
+
+## What we use from Sarvam
+
+- **Document AI** reads the photo of a page from your own book.
+- **Sarvam 105B** finds the lines in it, says what each line is about and writes the questions. It never writes the words of the page, they always come from the photo.
+- **Saaras** hears you. You do not have to say which language you speak, and you can mix them.
+- **Prism** judges every sentence.
+- **Bulbul** asks the questions aloud.
+
+The code for all five is there. On 25 December it has only been tested with invented answers, not yet with a real key.
+
+Around them: TypeScript, React and Vite for the page, Vercel Functions in Mumbai for the server, Upstash Redis for the limits, Vitest and Playwright for the tests.
+
+## What happens to your voice
+
+Your voice and your photo go to Sarvam AI to be understood. Recolo saves no voice, no photo and no text. Sarvam may keep a photo for up to 45 days.
+
+A photo is made smaller in your browser before it is sent, and the place where it was taken is removed. A photo that is too dark or blurred is not sent at all.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `src/shared` | The pages, the rule, the recorded numbers, every sentence that can go wrong |
+| `src/server` | Reading, hearing, judging, asking, and the limits |
+| `src/ui` | The table, the lamp, the microphone, the camera |
+| `api` | The ways into the server |
+| `public` | Type, sounds and the photo of the old page |
+| `tests` | Everything that is checked on every change |
+
+`npm test` needs a Redis on port 6379, for example `docker run -p 6379:6379 redis:7-alpine`. `npm run test:page` opens the page in a browser and uses it.
+
+## Who made it
+
+A team of four, for the Sarvam Year-End Hackathon, 25 to 30 December 2026.
+
+The code is under the MIT License. The type is Literata and Anek, both under the SIL Open Font License. The notes of the harp and the falling book cover come from the Versilian Community Sample Library, CC0. The old page is from a copy of Alice's Adventures in Wonderland printed in Chicago in 1900, scanned by the Library of Congress, in the public domain.
