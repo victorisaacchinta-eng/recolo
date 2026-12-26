@@ -133,6 +133,8 @@ export class Telling {
   private queue: Piece[] = [];
   private sending = false;
   private round = 0;
+  /** A change of the picture that the browser has not made yet. */
+  private turnNow: (() => void) | undefined;
   private quietSince = 0;
   private openSince = 0;
   private saidSomething = false;
@@ -173,8 +175,25 @@ export class Telling {
   snapshot = (): View => this.view;
 
   private show(change: Partial<View>): void {
+    this.turnNow?.();
     this.view = { ...this.view, ...change };
     for (const listener of this.listeners) listener();
+  }
+
+  /**
+   * One picture turns into the next. The browser first takes a picture of the
+   * old one, which takes long on a slow phone. Whatever comes in the meantime
+   * waits its turn, or the old change would land on top of it.
+   */
+  private blend(change: () => void): void {
+    this.turnNow?.();
+    const turn = () => {
+      if (this.turnNow !== turn) return;
+      this.turnNow = undefined;
+      change();
+    };
+    this.turnNow = turn;
+    this.tools.blend(turn);
   }
 
   get dark(): number[] {
@@ -204,18 +223,18 @@ export class Telling {
     if (!page || this.isTelling) return;
     this.stop();
     this.own = undefined;
-    this.tools.blend(() => this.show({ page, phase: 'reading', photo: undefined, ...nothingSaid }));
+    this.blend(() => this.show({ page, phase: 'reading', photo: undefined, ...nothingSaid }));
   }
 
   /** Whoever chooses a language can read it. So our pages turn too, but never in the middle of telling. */
   chooseLang(lang: Lang): void {
     this.chosen = lang;
     this.show({ lang, ui: lang });
-    if (!this.isTelling) this.tools.blend(() => this.show({ translated: lang !== 'en' }));
+    if (!this.isTelling) this.blend(() => this.show({ translated: lang !== 'en' }));
   }
 
   readTranslated(translated: boolean): void {
-    this.tools.blend(() => this.show({ translated }));
+    this.blend(() => this.show({ translated }));
   }
 
   /* A page from somebody's own book */
@@ -237,7 +256,7 @@ export class Telling {
     const { round } = this;
     const still = () => round === this.round;
     const url = URL.createObjectURL(source);
-    this.tools.blend(() => this.show({ phase: 'photo', photo: { url, state: 'looking' }, ...nothingSaid }));
+    this.blend(() => this.show({ phase: 'photo', photo: { url, state: 'looking' }, ...nothingSaid }));
     // The photo has to be on the table before the phone starts to calculate.
     await pause(350);
     const look = await this.tools.photo(source);
@@ -284,7 +303,7 @@ export class Telling {
   /** The photo becomes a page in clean type. */
   private layDown(page: Page, own: string | undefined, shortened: boolean): void {
     this.own = own;
-    this.tools.blend(() =>
+    this.blend(() =>
       this.show({ page, phase: 'reading', photo: undefined, ...nothingSaid, hint: shortened ? SAY.firstPart : undefined }),
     );
   }
@@ -293,6 +312,7 @@ export class Telling {
 
   /** The lamp goes out, and from now on only remembering helps. */
   async closeBook(): Promise<void> {
+    this.turnNow?.();
     // The second time only the lines that got away are dark. What was told stays lit.
     const { phase, lit, notes } = this.view;
     const kept = phase === 'end' && this.dark.length > 0 ? { lit, notes } : {};
