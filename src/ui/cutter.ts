@@ -2,9 +2,13 @@ import { RATE } from '../shared/wav.js';
 
 /**
  * Cuts speech where the speaker breathes, because short pieces are heard
- * better. It compares the loudness of every 20 ms with the noise of the room.
+ * better. It compares the loudness of the last 0.1 s with the noise of the
+ * room and with the voice itself. Deep sounds do not count: a ceiling fan or
+ * a road is loud far below a voice, and it never stops swelling.
  */
 const FRAME = RATE / 50;
+/** Loudness is taken over five of them, so one crackle changes nothing. */
+const SMOOTH = 5;
 const frames = (seconds: number) => Math.round(seconds * 50);
 
 const PAUSE = frames(0.7);
@@ -20,10 +24,13 @@ const START_LOUD = 3;
 /** The room is as loud as the quietest moment of the last two seconds. Known after 0.4 s. */
 const ROOM_MEMORY = frames(2);
 const ROOM_KNOWN = frames(0.4);
+const ROOM_ABOVE_QUIETEST = 1.2;
 const QUIETEST_ROOM = 0.0015;
 const LOUDEST_ROOM = 0.02;
 const START_ABOVE = 2.6;
-const STAY_ABOVE = 1.7;
+const STAY_ABOVE = 1.9;
+/** Below this part of the voice it is a pause, whatever the room does. */
+const PART_OF_VOICE = 0.15;
 
 export interface CutterEvents {
   onStart?(): void;
@@ -37,6 +44,9 @@ export class Cutter {
   private kept: Float32Array[] = [];
   private recent: number[] = [];
   private past: number[] = [];
+  private energies: number[] = [];
+  private voice = 0;
+  private readonly deep = highPass(200);
   private speaking = false;
   private quiet = 0;
   private voiced = 0;
@@ -74,17 +84,20 @@ export class Cutter {
     this.speaking = false;
     this.quiet = 0;
     this.voiced = 0;
+    this.voice = 0;
   }
 
   private frame(samples: Float32Array): void {
     let sum = 0;
-    for (const sample of samples) sum += sample * sample;
-    const level = Math.sqrt(sum / samples.length);
+    for (const sample of samples) sum += this.deep(sample) ** 2;
+    this.energies = [...this.energies.slice(1 - SMOOTH), sum / samples.length];
+    const level = Math.sqrt(this.energies.reduce((total, one) => total + one, 0) / this.energies.length);
     this.past = [...this.past.slice(1 - ROOM_MEMORY), level];
     const room = this.roomLevel();
 
     this.kept.push(samples);
-    const loud = level > room * (this.speaking ? STAY_ABOVE : START_ABOVE);
+    if (this.speaking) this.voice = Math.max(this.voice * 0.995, level);
+    const loud = this.speaking ? level > Math.max(room * STAY_ABOVE, this.voice * PART_OF_VOICE) : level > room * START_ABOVE;
     this.events.onLoudness?.(this.speaking ? Math.min(1, level / 0.12) : 0);
 
     if (!this.speaking) {
@@ -114,9 +127,7 @@ export class Cutter {
   private roomLevel(): number {
     const { past } = this;
     if (past.length < ROOM_KNOWN) return Infinity;
-    let least = Infinity;
-    for (let i = 2; i < past.length; i++) least = Math.min(least, (past[i]! + past[i - 1]! + past[i - 2]!) / 3);
-    return Math.min(LOUDEST_ROOM, Math.max(QUIETEST_ROOM, least * 1.1));
+    return Math.min(LOUDEST_ROOM, Math.max(QUIETEST_ROOM, Math.min(...past) * ROOM_ABOVE_QUIETEST));
   }
 
   /** Nobody pauses for twelve seconds? Then cut at the quietest moment of the last two. */
@@ -142,6 +153,25 @@ export class Cutter {
     }
     if (enough) this.events.onPiece(join(piece));
   }
+}
+
+/** Takes away what lies below a pitch. Second order, Butterworth. */
+function highPass(pitch: number): (sample: number) => number {
+  const w = (2 * Math.PI * pitch) / RATE;
+  const alpha = Math.sin(w) / Math.SQRT2;
+  const [b, a1, a2] = [(1 + Math.cos(w)) / 2 / (1 + alpha), (-2 * Math.cos(w)) / (1 + alpha), (1 - alpha) / (1 + alpha)];
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  return (x) => {
+    const y = b * (x - 2 * x1 + x2) - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
 }
 
 export function join(parts: readonly Float32Array[]): Float32Array {
