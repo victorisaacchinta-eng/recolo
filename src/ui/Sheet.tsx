@@ -30,6 +30,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLParagraphElement>(null);
   const darkness = useRef<Darkness>(null);
+  const dark = lamp === 0;
 
   useLayoutEffect(() => {
     const painter = new Darkness(canvas.current!, {
@@ -45,6 +46,8 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
     const measure = () => {
       const paper = sheet.current;
       if (!paper || !text.current) return;
+      // Somebody can be quicker than the cover. The lines are measured where they will lie.
+      if (dark) for (const opening of paper.closest('.volume')!.getAnimations()) opening.finish();
       const around = paper.getBoundingClientRect();
       const rowHeight = parseFloat(getComputedStyle(text.current).lineHeight);
       const boxes = [...text.current.children].map((one) => boxesOf(one as HTMLElement, around, rowHeight));
@@ -56,7 +59,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
     watcher.observe(sheet.current!);
     void document.fonts.ready.then(measure);
     return () => watcher.disconnect();
-  }, [page, translated, onLines, sheet]);
+  }, [page, translated, onLines, sheet, dark]);
 
   useLayoutEffect(() => {
     darkness.current!.setLines(lights);
@@ -65,7 +68,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
 
   const other = translated && page.translated?.[translated];
   return (
-    <article className="sheet" data-dark={lamp === 0} ref={sheet} lang={other ? translated : 'en'}>
+    <article className="sheet" data-dark={dark} ref={sheet} lang={other ? translated : 'en'}>
       <h2 className="title">{other ? other.title : page.title}</h2>
       <p className="text" ref={text}>
         {page.passages.map((passage, line) => {

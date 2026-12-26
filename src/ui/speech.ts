@@ -5,10 +5,21 @@ import type { PhotoProblem } from './look.js';
 
 /** Everything the page says when all is well. It speaks the language that was chosen. */
 export const SAY = {
+  promise: {
+    en: 'Every line you remember lights up.',
+    te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది.',
+    hi: 'जो याद रहेगा, वह रोशन हो जाएगा।',
+  },
+  how: {
+    en: 'Read a page, close the book, and tell it back in Telugu, Hindi or English.',
+    te: 'పేజీ చదవండి, పుస్తకం మూయండి, తెలుగులో మీ మాటల్లో చెప్పండి.',
+    hi: 'पन्ना पढ़िए, किताब बंद कीजिए और हिन्दी में अपने शब्दों में सुनाइए।',
+  },
+  open: { en: 'Open the book', te: 'పుస్తకం తెరవండి', hi: 'किताब खोलिए' },
   intro: {
-    en: 'Read this page, close it, and tell it back in Telugu, Hindi or English. Every line you remember lights up.',
-    te: 'ఈ పేజీ చదవండి, పుస్తకం మూయండి, తెలుగులో మీ మాటల్లో చెప్పండి. గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది.',
-    hi: 'यह पन्ना पढ़िए, किताब बंद कीजिए और हिन्दी में अपने शब्दों में सुनाइए। जो याद रहेगा, वह रोशन हो जाएगा।',
+    en: 'Read it, close it, and tell it back in Telugu, Hindi or English.',
+    te: 'చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
+    hi: 'पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
   },
   yourPage: {
     en: 'This is your page. Read it, close it, and tell it back in Telugu, Hindi or English.',

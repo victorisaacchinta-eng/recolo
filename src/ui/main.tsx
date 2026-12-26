@@ -13,6 +13,8 @@ import { Telling } from './telling.js';
 const lang = LANGS.find((one): one is Exclude<Lang, 'en'> => one !== 'en' && one === navigator.language.slice(0, 2));
 const sounds = new Sounds();
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+/** The cover needs this long to fall shut. The recording itself begins a little earlier than the blow. */
+const LANDS_AFTER = 600;
 
 const telling = new Telling(
   {
@@ -40,7 +42,7 @@ const telling = new Telling(
     },
     thud() {
       sounds.wake();
-      sounds.close();
+      sounds.close(calm.matches ? 0 : LANDS_AFTER);
     },
   },
   lang,

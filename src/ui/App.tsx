@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from 'react';
 import { LANGS, PAGES, type Lang } from '../shared/pages.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
+import { Book, placeOf, type Place } from './Book.js';
 import type { LineLight } from './darkness.js';
+import { Lamp } from './Lamp.js';
 import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
 import { SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
+import { Words } from './Words.js';
 
 const NAMES: Record<Lang, string> = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
 
@@ -15,6 +18,8 @@ interface Side {
   view: View;
   /** Says a sentence in the language of the buttons. */
   t(sentence: Sentence): string;
+  /** The one thing to do next with the book. The big button and the lamp both do it. */
+  next(): void;
 }
 
 function lightsOf({ phase, page, lit, question }: View): LineLight[] {
@@ -35,22 +40,32 @@ const gently = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? '
 export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   const view = useSyncExternalStore(telling.subscribe, telling.snapshot);
   const sheet = useRef<HTMLElement>(null);
+  const book = useRef<HTMLDivElement>(null);
+  const closedAt = useRef<Place>(undefined);
+  const was = useRef(view.phase);
   const [tops, setTops] = useState<number[]>([]);
   const { phase, page, ui } = view;
   const t = useCallback((sentence: Sentence) => sentence[ui], [ui]);
-  const side: Side = { telling, view, t };
+  const next = () => {
+    if (phase !== 'cover') return void telling.closeBook();
+    closedAt.current = placeOf(book.current!);
+    telling.openBook();
+  };
+  const side: Side = { telling, view, t, next };
   const isTelling = phase === 'telling' || phase === 'question';
 
   useEffect(() => {
     document.documentElement.lang = ui;
   }, [ui]);
   useLayoutEffect(() => {
+    const opened = was.current === 'cover' && phase === 'reading';
+    was.current = phase;
     if (phase === 'question') return;
     // In the dark the words and buttons under the page look after themselves.
     // On a phone the new sentence stands above the page, and people are often further down.
     if (phase !== 'telling') scrollTo({ top: 0, behavior: gently() });
     // The pressed button is gone now. The heading takes over, so the keyboard and a screen reader go on from there.
-    if (phase !== 'reading' && document.activeElement === document.body) {
+    if ((phase !== 'reading' || opened) && phase !== 'cover' && document.activeElement === document.body) {
       document.querySelector<HTMLElement>('.margin h1')?.focus({ preventScroll: true });
     }
   }, [phase, page]);
@@ -63,12 +78,12 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
         {view.mode === 'practice' && <span className="practice">{t(SAY.practice)}</span>}
         <Languages {...side} />
       </header>
-      <div className="book" key={page.id}>
-        <div className="verso" aria-hidden="true" />
+      <Book phase={phase} book={book} closedAt={closedAt}>
         {phase === 'photo' && view.photo ? (
           <Photo photo={view.photo} />
         ) : (
           <Sheet
+            key={page.id}
             page={page}
             lamp={lampOf(view)}
             lights={lightsOf(view)}
@@ -78,8 +93,10 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
             sounds={sounds}
           />
         )}
-      </div>
+      </Book>
+      <Lamp over={book} shut={phase === 'cover'} press={phase === 'cover' || (phase === 'reading' && canClose(view)) ? next : undefined} />
       <section className="margin">
+        {phase === 'cover' && <Start {...side} />}
         {phase === 'photo' && <Photographing {...side} />}
         {phase === 'reading' && <Reading {...side} />}
         {isTelling && <Remembering {...side} tops={tops} />}
@@ -160,22 +177,48 @@ function OtherPages({ telling, view, t }: Side) {
   );
 }
 
-function Reading(side: Side) {
-  const { telling, view, t } = side;
-  const { closed, page, ui } = view;
-  const locked = closed !== undefined && !['again', 'slow', 'busy', 'broken'].includes(closed);
+/** Closing the book again helps against small troubles, but not when the lamp is out for today. */
+const canClose = ({ closed }: View) => closed === undefined || ['again', 'slow', 'busy', 'broken'].includes(closed);
+
+/** The closed book under the lamp. The first thing that anybody sees. */
+function Start(side: Side) {
+  const { telling, view, t, next } = side;
   return (
     <>
-      <h1 className="above">{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
+      <div className="above start">
+        <h1 key={view.ui}>
+          <Words after={420}>{t(SAY.promise)}</Words>
+        </h1>
+        <p>{t(SAY.how)}</p>
+      </div>
+      <div className="handy">
+        <button type="button" className="main" onClick={next}>
+          {t(SAY.open)}
+        </button>
+        <PhotoButton telling={telling} className="second">
+          {t(SAY.fromMyBook)}
+        </PhotoButton>
+      </div>
+      <p className="small">{t(view.mode === 'practice' ? SAY.practiceIs : SAY.yourVoice)}</p>
+    </>
+  );
+}
+
+function Reading(side: Side) {
+  const { telling, view, t, next } = side;
+  const { closed, page, ui } = view;
+  return (
+    <>
+      <h1 className="above" tabIndex={-1}>{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
       <Hint {...side} />
       {closed && (
         <p className="hint" role="alert">
           {t(TROUBLE[closed === 'slow' || closed === 'busy' ? 'broken' : closed])}
         </p>
       )}
-      {!locked && (
+      {canClose(view) && (
         <div className="handy">
-          <button type="button" className="main" onClick={() => void telling.closeBook()}>
+          <button type="button" className="main" onClick={next}>
             {t(SAY.close)}
           </button>
           <PhotoButton telling={telling} className="second">
@@ -329,7 +372,7 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
                   {note.text}
                 </p>
               ) : (
-                note.text
+                <Words>{note.text}</Words>
               )}
             </li>
           ))}
@@ -433,11 +476,11 @@ function Field({ telling, view, t }: Side) {
 /* The lamp is on again */
 
 function End(side: Side) {
-  const { telling, view, t } = side;
+  const { telling, view, t, next } = side;
   const all = view.page.passages.length;
   const lit = view.lit.length;
   const missing = all - lit;
-  const next = PAGES[(PAGES.indexOf(view.page) + 1) % PAGES.length]!;
+  const nextPage = PAGES[(PAGES.indexOf(view.page) + 1) % PAGES.length]!;
   return (
     <>
       <div className="above" role="status">
@@ -448,11 +491,11 @@ function End(side: Side) {
       </div>
       <div className="handy">
         {missing === 0 ? (
-          <button type="button" className="main" onClick={() => telling.choosePage(next.id)}>
+          <button type="button" className="main" onClick={() => telling.choosePage(nextPage.id)}>
             {t(SAY.next)}
           </button>
         ) : (
-          <button type="button" className="main" onClick={() => void telling.closeBook()}>
+          <button type="button" className="main" onClick={next}>
             {t(SAY.closeAgain)}
           </button>
         )}

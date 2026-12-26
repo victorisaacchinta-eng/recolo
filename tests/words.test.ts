@@ -92,6 +92,13 @@ describe('from a photo to the lines of a page', () => {
     expect(page.title).toBe('Your page');
   });
 
+  test('a statement is never asked as a question, because it would say the answer', () => {
+    const wrong = { ...line(2), te: 'తెర వెనుక చిన్న తలుపు ఉంది.', hi: 'पर्दे के पीछे एक छोटा दरवाज़ा था।' };
+    const page = pageFrom('', pieces, { isProse: true, names: [], lines: [line(1), wrong, line(5)] })!;
+    expect(page.passages[1]!.question).toEqual({ te: 'ఇక్కడ ఏం రాసి ఉందో గుర్తుందా?', hi: 'यहाँ क्या लिखा था, याद है?', en: 'What happened?' });
+    expect(page.passages[0]!.question.te).toBe('ఏమైంది?');
+  });
+
   test('useless answers give no page', () => {
     const base = { isProse: true, names: [] };
     expect(pageFrom('', pieces, { ...base, isProse: false, lines: [line(1), line(3), line(5)] })).toBeUndefined();
