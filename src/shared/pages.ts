@@ -125,7 +125,7 @@ export const PAGES: readonly Page[] = [
       },
       {
         text: 'Slowly the water came up.',
-        idea: 'the water came up',
+        idea: 'the water came up, or that its level got higher',
         question: {
           te: 'అప్పుడు నీళ్లకు ఏమైంది?',
           hi: 'फिर पानी का क्या हुआ?',
