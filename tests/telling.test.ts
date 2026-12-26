@@ -22,6 +22,8 @@ let open: boolean;
 let speaking: boolean;
 let played: (string | Blob)[];
 let pages: PageReply[];
+/** So long the browser needs before it makes a change. */
+let slow = 0;
 let look: PhotoLook;
 let start: { maySpeak: boolean; voices: string; refuse?: Trouble };
 let telling: Telling;
@@ -78,7 +80,7 @@ beforeEach(async () => {
       loudness: () => undefined,
       photo: async () => look,
       oldPhoto: async () => new Blob(['old']),
-      blend: (change) => change(),
+      blend: (change) => (slow ? void setTimeout(change, slow) : change()),
       thud: () => undefined,
     },
     'te',
@@ -86,6 +88,7 @@ beforeEach(async () => {
   await telling.start();
 });
 afterEach(() => {
+  slow = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -339,6 +342,22 @@ test('reading takes too long: first a word, then a way out', async () => {
   await wait(75);
   await done;
   expect(telling.view).toMatchObject({ photo: { state: 'refused' }, hint: TROUBLE['no-page'] });
+});
+
+test('on a slow phone the answer to a photo is not covered by the picture before it', async () => {
+  slow = 3_000;
+  look = { problem: 'dark' };
+  void telling.usePhoto(new Blob(['photo']));
+  await wait(5);
+  expect(telling.view).toMatchObject({ phase: 'photo', photo: { state: 'refused' }, hint: BAD_PHOTO.dark });
+});
+
+test('on a slow phone the book can be closed before the next page has appeared', async () => {
+  slow = 3_000;
+  telling.choosePage('storm');
+  void telling.closeBook();
+  await wait(5);
+  expect(telling.view).toMatchObject({ phase: 'telling', page: { id: 'storm' } });
 });
 
 test('somebody takes one of our pages while the photo is still being read', async () => {

@@ -357,6 +357,8 @@ button:disabled { cursor: default; opacity: 0.55; }
   background: var(--paper);
   border-radius: 3px;
 }
+/* Telugu and Hindi come in one weight, so their colon and question mark must not be bolder. */
+.main:is(:lang(te), :lang(hi)) { font-weight: 400; }
 .second { padding: 0.72rem 1.1rem 0.57rem; line-height: 1.4; color: var(--bright); border: 1px solid #7d6548; border-radius: 3px; }
 .quiet { padding: 0.3rem 0; color: var(--pencil); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.32em; text-decoration-color: #7d6548; }
 @media (hover: hover) {

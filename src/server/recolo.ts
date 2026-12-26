@@ -340,7 +340,7 @@ export function tell(world: World, request: Request): Promise<Response> {
       const more = others.length > 0 && !isTooShort(text);
       const [verdict, told] = ticket
         ? await Promise.all([
-            judgeAnswer(world.sarvam!, passage.idea, question[lang === 'any' ? 'en' : lang], answer),
+            judgeAnswer(world.sarvam!, passage.answer ?? passage.idea, question.en, answer),
             more ? judgeTelling(world.sarvam!, page, text, '', others, false) : undefined,
           ])
         : [await practiceAnswer(page, idea, text), more ? await practiceTelling(page, text, '', others, false) : undefined];

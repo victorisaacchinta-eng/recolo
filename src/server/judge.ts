@@ -46,7 +46,12 @@ export async function judgeTelling(
   return { lit: linesToLight(joined, true), best };
 }
 
-/** People answer with two words, so an answer is judged together with its question. */
+/**
+ * People answer with two words, so an answer is judged together with its
+ * question. The question is always the English one, whatever language was
+ * spoken: "కుండని తోసింది" got 19 of 100 beside the Telugu question and 80
+ * beside the English one, and 95 when the idea was only what was asked.
+ */
 export async function judgeAnswer(
   prism: Pick<Sarvam, 'judge'>,
   idea: string,

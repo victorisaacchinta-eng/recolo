@@ -15,6 +15,8 @@ export interface Passage {
   idea: string;
   /** What the page asks when this is the darkest line at the end. */
   question: Record<Lang, string>;
+  /** What a right answer says, if the idea holds more than the question asks for. */
+  answer?: string;
   /** Used instead while another line is still dark, so the question gives nothing away. */
   shyQuestion?: { whileDark: number; question: Record<Lang, string> };
 }
@@ -102,6 +104,7 @@ export const PAGES: readonly Page[] = [
           hi: 'कंकड़ डालने से पहले कौवे ने क्या किया?',
           en: 'What did the crow try first, before the stones?',
         },
+        answer: 'the crow tried to push or tip the pot over',
         shyQuestion: {
           whileDark: 4,
           question: {
@@ -122,7 +125,7 @@ export const PAGES: readonly Page[] = [
       },
       {
         text: 'Slowly the water came up.',
-        idea: 'the water came up',
+        idea: 'the water came up, or that its level got higher',
         question: {
           te: 'అప్పుడు నీళ్లకు ఏమైంది?',
           hi: 'फिर पानी का क्या हुआ?',
@@ -276,6 +279,7 @@ export const PAGES: readonly Page[] = [
           hi: 'अचानक उसके पास से कौन भागा?',
           en: 'Who ran past her suddenly?',
         },
+        answer: 'it was a rabbit',
       },
     ],
   },
