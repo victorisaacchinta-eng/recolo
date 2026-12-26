@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from 'react';
-import { LANGS, PAGES, type Lang } from '../shared/pages.js';
+import { LANGS, PAGES, type Lang, type Page } from '../shared/pages.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
 import { Book, placeOf, type Place } from './Book.js';
 import type { LineLight } from './darkness.js';
@@ -155,15 +155,20 @@ function PhotoButton({ telling, children, className }: { telling: Telling; child
   );
 }
 
-function OtherPages({ telling, view, t }: Side) {
+/** The title in the language of the reader, if we have it. */
+function Title({ page, ui }: { page: Page; ui: Lang }) {
+  return (ui !== 'en' && page.translated?.[ui].title) || <span lang="en">{page.title}</span>;
+}
+
+function OtherPages({ telling, view, t, except }: Side & { except?: Page | undefined }) {
   return (
     <div className="others">
       <p>{t(SAY.others)}</p>
       <ul>
-        {PAGES.filter((page) => page !== view.page || view.phase === 'photo').map((page) => (
+        {PAGES.filter((page) => page !== except && (page !== view.page || view.phase === 'photo')).map((page) => (
           <li key={page.id}>
             <button type="button" className="quiet" onClick={() => telling.choosePage(page.id)}>
-              {(view.ui !== 'en' && page.translated?.[view.ui].title) || <span lang="en">{page.title}</span>}
+              <Title page={page} ui={view.ui} />
             </button>
           </li>
         ))}
@@ -492,7 +497,7 @@ function End(side: Side) {
       <div className="handy">
         {missing === 0 ? (
           <button type="button" className="main" onClick={() => telling.choosePage(nextPage.id)}>
-            {t(SAY.next)}
+            {t(SAY.next)} <Title page={nextPage} ui={view.ui} />
           </button>
         ) : (
           <button type="button" className="main" onClick={next}>
@@ -503,7 +508,7 @@ function End(side: Side) {
           {t(SAY.fromMyBook)}
         </PhotoButton>
       </div>
-      <OtherPages {...side} />
+      <OtherPages {...side} except={missing === 0 ? nextPage : undefined} />
     </>
   );
 }
