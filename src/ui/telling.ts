@@ -281,10 +281,10 @@ export class Telling {
       if (still()) this.layDown(page!, own, shortened === true);
     } catch (error) {
       if (!still()) return;
-      this.show({
-        photo: { url: look.url, state: 'refused' },
-        hint: TROUBLE[error instanceof Refused ? error.trouble : 'broken'],
-      });
+      const trouble = error instanceof Refused ? error.trouble : 'broken';
+      // We know what stands on the old page. Nobody who has no book at hand is sent away because it was not read well.
+      if (isOldPage && ['no-page', 'slow', 'busy', 'broken', 'unheard'].includes(trouble)) return this.layDown(OLD_PAGE, undefined, false);
+      this.show({ photo: { url: look.url, state: 'refused' }, hint: TROUBLE[trouble] });
     } finally {
       clearTimeout(long);
     }

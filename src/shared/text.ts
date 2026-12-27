@@ -94,7 +94,8 @@ const WHAT_WAS_HERE: Record<Lang, string> = {
   en: 'Do you remember what stood here?',
 };
 
-const LEAST_LINES = 3;
+/** Two lines are little, but better than no page for somebody who took a photo of a short one. */
+const leastLines = (pieces: number) => (pieces <= 6 ? 2 : 3);
 const MOST_LINES = 8;
 
 /**
@@ -118,7 +119,7 @@ export function pageFrom(title: string, snippets: readonly string[], outline: Ou
     from = last;
   }
   const end = passages.at(-1);
-  if (!end || passages.length < LEAST_LINES) return undefined;
+  if (!end || passages.length < leastLines(snippets.length)) return undefined;
   // Nothing of the page may get lost at the end.
   if (from < snippets.length) end.text = [end.text, ...snippets.slice(from)].join(' ');
   return {

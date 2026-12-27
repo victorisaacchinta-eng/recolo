@@ -99,6 +99,12 @@ describe('from a photo to the lines of a page', () => {
     expect(page.passages[0]!.question.te).toBe('ఏమైంది?');
   });
 
+  test('a short page may have only two lines, a long one not', () => {
+    const two = (last: number) => ({ isProse: true, names: [], lines: [line(2), line(last)] });
+    expect(pageFrom('', pieces, two(5))!.passages).toHaveLength(2);
+    expect(pageFrom('', [...pieces, 'f f f', 'g g g'], two(7))).toBeUndefined();
+  });
+
   test('useless answers give no page', () => {
     const base = { isProse: true, names: [] };
     expect(pageFrom('', pieces, { ...base, isProse: false, lines: [line(1), line(3), line(5)] })).toBeUndefined();

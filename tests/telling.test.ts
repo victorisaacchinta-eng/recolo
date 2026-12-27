@@ -344,6 +344,13 @@ test('reading takes too long: first a word, then a way out', async () => {
   expect(telling.view).toMatchObject({ photo: { state: 'refused' }, hint: TROUBLE['no-page'] });
 });
 
+test('the old page is always there, also when Sarvam could not read it this time', async () => {
+  const done = telling.useOldPage();
+  await wait(97);
+  await done;
+  expect(telling.view).toMatchObject({ phase: 'reading', page: { id: 'old' }, photo: undefined, hint: undefined });
+});
+
 test('on a slow phone the answer to a photo is not covered by the picture before it', async () => {
   slow = 3_000;
   look = { problem: 'dark' };
