@@ -1,3 +1,5 @@
+import type { Sound } from '../theatre/theatre.js';
+
 /**
  * Every line of the page has its own note on a harp. The notes belong to raga
  * Mohanam, so they sound well in any order. When a line is missing, a note is
@@ -6,10 +8,13 @@
  * Recorded instruments from the Versilian Community Sample Library, CC0.
  */
 const NOTES = 8;
+const VARIANTS: Partial<Record<Sound, number>> = { paper: 3, pebble: 3 };
+const LONG: ReadonlySet<Sound> = new Set(['water', 'wings']);
 const url = (name: string) => `/sound/${name}.mp3`;
 
 export class Sounds {
   private context: AudioContext | undefined;
+  private tap: MediaStreamAudioDestinationNode | undefined;
   private readonly sounds = new Map<string, Promise<AudioBuffer | undefined>>();
 
   /** Has to be called from a click. The files are small and only loaded now. */
@@ -44,7 +49,26 @@ export class Sounds {
     source.buffer = sound;
     gain.gain.value = volume;
     source.connect(gain).connect(context.destination);
+    if (this.tap) gain.connect(this.tap);
     source.start(Math.max(context.currentTime, asked));
+  }
+
+  /**
+   * What happens in the paper theatre. While somebody is speaking only the short
+   * sounds are played, and softly, so they do not end up in what is heard.
+   */
+  scene(name: Sound, listening: boolean): void {
+    if (listening && LONG.has(name)) return;
+    const many = VARIANTS[name];
+    const file = many ? `${name}-${1 + Math.floor(Math.random() * many)}` : name;
+    void this.play(file, (listening ? 0.12 : 0.4) * (name === 'paper' ? 0.6 : 1));
+  }
+
+  /** The same sounds once more as a stream, for a film. */
+  get stream(): MediaStream | undefined {
+    if (!this.context) return undefined;
+    this.tap ??= this.context.createMediaStreamDestination();
+    return this.tap.stream;
   }
 
   /** The cover falls on the pages. It is heard when it lands, not when it starts to turn. */

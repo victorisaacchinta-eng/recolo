@@ -335,8 +335,11 @@ h1:focus { outline: none; }
 ::view-transition-old(book), ::view-transition-new(book) { animation-duration: 700ms; }
 
 /* The paper theatre: the upper half of the book, standing behind the page. */
+.table { --stage: clamp(15rem, 100svh - 26rem, 31rem); }
 .stage { display: none; }
-.table[data-stage='true'] .stage { --over: 2.25rem; display: block; position: relative; z-index: 1; height: clamp(15rem, 100svh - 26rem, 31rem); margin: 0 calc(var(--over) * -1); }
+/* The inside of the cover lies beside the page that lies, not beside the one that stands. */
+.table[data-stage='true'][data-phase='end'] .cover { top: var(--stage); }
+.table[data-stage='true'] .stage { --over: 2.25rem; display: block; position: relative; z-index: 1; height: var(--stage); margin: 0 calc(var(--over) * -1); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: arrive 500ms linear; }
 .table[data-stage='true'] .sheet { min-height: 0; padding-top: 1.1rem; padding-bottom: 1.4rem; }
 .table[data-stage='true'] .sheet::after { display: none; }
@@ -350,6 +353,8 @@ h1 { font-weight: 400; font-size: clamp(1.6rem, 2.3vw, 2.05rem); line-height: 1.
 .result { font-size: clamp(1.6rem, 2.3vw, 2.05rem); line-height: 1.22; margin-bottom: 0.75rem; text-wrap: balance; }
 .margin > .handy { margin-top: 1.8rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; }
 .small { margin-top: 1.9rem; font-size: 0.9375rem; line-height: 1.45; }
+
+.keep { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; color: var(--pencil); }
 
 .photo-button { cursor: pointer; display: inline-block; }
 .photo-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -466,7 +471,10 @@ button:disabled { cursor: default; opacity: 0.55; }
   .photo { padding: 0; }
   .photo img { max-height: calc(100svh - 15rem); }
   .title { margin-bottom: 1rem; }
-  .table[data-stage='true'] .stage { --over: 1rem; height: clamp(11.5rem, 100svh - 30rem, 19rem); }
+  .table { --stage: clamp(11.5rem, 100svh - 30rem, 19rem); }
+  /* The result stands above it now. */
+  .table[data-phase='end'] { --stage: clamp(11.5rem, 100svh - 36rem, 19rem); }
+  .table[data-stage='true'] .stage { --over: 1rem; }
   .table[data-stage='true'] .sheet { padding: 0.7rem 1.35rem 0.8rem; }
   .text { font-size: 1.125rem; line-height: 1.7; }
   .table[data-stage='true'] .text { font-size: 0.9375rem; line-height: 1.5; }

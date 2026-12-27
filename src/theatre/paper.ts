@@ -16,7 +16,7 @@ export interface CutSheet {
 /** Soft, thick paper: about a millimetre in a book of this size. */
 export const THICK = 0.03;
 /** Dark is not black. Whoever looks closely sees that something lies there. */
-const DARK = 0.07;
+export const DARK = 0.07;
 const WHITE = new Color('#fff1d6');
 
 const points = (flat: number[]) => {
@@ -80,12 +80,15 @@ export class Paper extends Group {
   /** World size of one point on the sheet. */
   readonly grain: number;
   readonly face: MeshStandardMaterial;
+  readonly anchor: [number, number];
   /** 0 lies, 1 stands. */
   stands = 0;
   /** 0 is dark, 1 is in the light. */
   lit = 0;
   /** How stubborn the fold is. */
   spring = 92;
+  /** How dark it is where no light falls. */
+  gloom = DARK;
   private angle = 0;
   private speed = 0;
   private light = 0;
@@ -99,6 +102,7 @@ export class Paper extends Group {
     this.name = name;
     this.lies = lies;
     this.soft = soft;
+    this.anchor = anchor;
     this.grain = high / sheet.pieces[name]!.at[3];
     this.face = new MeshStandardMaterial({ map: picture, roughness: 0.95 });
     this.edge = new MeshStandardMaterial({ roughness: 1 });
@@ -156,7 +160,7 @@ export class Paper extends Group {
 
   private show(): void {
     this.hinge.rotation.x = -(1 - this.angle) * this.lies;
-    const value = DARK + (1 - DARK) * this.light;
+    const value = this.gloom + (1 - this.gloom) * this.light;
     this.face.color.setScalar(value);
     this.edge.color.copy(WHITE).multiplyScalar(value);
   }

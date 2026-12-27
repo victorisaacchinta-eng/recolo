@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import type { Theatre } from '../theatre/theatre.js';
 import { LANGS, PAGES, type Lang, type Page } from '../shared/pages.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
 import { Book, placeOf, type Place } from './Book.js';
 import type { LineLight } from './darkness.js';
+import { canFilm, keepFilm, keepPicture } from './keep.js';
 import { Lamp } from './Lamp.js';
 import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
 import { hasStage, Stage } from './Stage.js';
-import { SAY, youLit } from './speech.js';
+import { iTold, SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
 import { Words } from './Words.js';
 
@@ -61,6 +63,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   // The paper theatre behind the page: ready, and then standing.
   const [ready, setReady] = useState(false);
   const [stands, setStands] = useState(false);
+  const theatre = useRef<Theatre>(undefined);
   const wantsStage = ready && (isTelling || phase === 'end');
   useEffect(() => {
     if (!wantsStage) return setStands(false);
@@ -93,7 +96,19 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
         <Languages {...side} />
       </header>
       <Book phase={phase} book={book} closedAt={closedAt}>
-        {hasStage(page) && phase !== 'cover' && phase !== 'photo' && <Stage key={`stage-${page.id}`} page={page} lit={view.lit} open={stands} onReady={setReady} />}
+        {hasStage(page) && phase !== 'cover' && phase !== 'photo' && (
+          <Stage
+            key={`stage-${page.id}`}
+            page={page}
+            lit={view.lit}
+            open={stands}
+            lamp={lampOf(view)}
+            listening={view.hearing === 'on' || view.hearing === 'starting'}
+            theatre={theatre}
+            sounds={sounds}
+            onReady={setReady}
+          />
+        )}
         {phase === 'photo' && view.photo ? (
           <Photo photo={view.photo} />
         ) : (
@@ -115,7 +130,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
         {phase === 'photo' && <Photographing {...side} />}
         {phase === 'reading' && <Reading {...side} />}
         {isTelling && <Remembering {...side} tops={tops} />}
-        {phase === 'end' && <End {...side} />}
+        {phase === 'end' && <End {...side} theatre={stands ? theatre : undefined} sounds={sounds} />}
       </section>
       <Announcer view={view} />
     </main>
@@ -497,7 +512,37 @@ function Field({ telling, view, t }: Side) {
 
 /* The lamp is on again */
 
-function End(side: Side) {
+/** The scene as a picture, or as a film while it plays once more. Both are made on the device. */
+function Keep({ view, t, theatre, sounds }: Side & { theatre: RefObject<Theatre | undefined>; sounds: Sounds }) {
+  const [filming, setFilming] = useState(false);
+  const { page, ui, lit } = view;
+  const title = page.translated && ui !== 'en' ? page.translated[ui].title : page.title;
+  const caption = { title, result: iTold(ui, lit.length, lit.length === page.passages.length), lang: ui, file: `recolo-${page.id}` };
+  const film = () => {
+    setFilming(true);
+    void keepFilm(theatre.current!, caption, sounds.stream).catch(() => undefined).finally(() => setFilming(false));
+  };
+  return (
+    <p className="keep" role={filming ? 'status' : undefined}>
+      {filming ? (
+        t(SAY.filming)
+      ) : (
+        <>
+          <button type="button" className="quiet" onClick={() => void keepPicture(theatre.current!, caption)}>
+            {t(SAY.savePicture)}
+          </button>
+          {canFilm() && (
+            <button type="button" className="quiet" onClick={film}>
+              {t(SAY.saveFilm)}
+            </button>
+          )}
+        </>
+      )}
+    </p>
+  );
+}
+
+function End({ theatre, sounds, ...side }: Side & { theatre: RefObject<Theatre | undefined> | undefined; sounds: Sounds }) {
   const { telling, view, t, next } = side;
   const all = view.page.passages.length;
   const lit = view.lit.length;
@@ -525,6 +570,7 @@ function End(side: Side) {
           {t(SAY.fromMyBook)}
         </PhotoButton>
       </div>
+      {theatre && lit > 0 && <Keep {...side} theatre={theatre} sounds={sounds} />}
       <OtherPages {...side} except={missing === 0 ? nextPage : undefined} />
     </>
   );

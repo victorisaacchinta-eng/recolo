@@ -113,6 +113,9 @@ export const SAY = {
   },
   onceMore: { en: 'Shall we read it once more?', te: 'ఇంకోసారి చదువుదామా?', hi: 'एक बार और पढ़ें?' },
   closeAgain: { en: 'Close it again', te: 'మళ్ళీ మూయండి', hi: 'फिर बंद कीजिए' },
+  savePicture: { en: 'Save the picture', te: 'బొమ్మ దాచుకోండి', hi: 'तस्वीर सहेजिए' },
+  saveFilm: { en: 'Save it as a film', te: 'వీడియోగా దాచుకోండి', hi: 'वीडियो सहेजिए' },
+  filming: { en: 'Filming, one moment.', te: 'వీడియో తయారవుతోంది.', hi: 'वीडियो बन रहा है।' },
   next: { en: 'Next:', te: 'తర్వాత:', hi: 'आगे:' },
 
   looking: { en: 'Looking at your photo.', te: 'మీ ఫోటో చూస్తున్నాను.', hi: 'आपकी फ़ोटो देखी जा रही है।' },
@@ -179,4 +182,11 @@ export function youLit(lang: Lang, lines: number): string {
   if (lang === 'te') return lines === 1 ? 'మీరు ఒక వాక్యం వెలిగించారు.' : `మీరు ${lines} వాక్యాలు వెలిగించారు.`;
   if (lang === 'hi') return lines === 1 ? 'आपने एक पंक्ति रोशन की।' : `आपने ${lines} पंक्तियाँ रोशन कीं।`;
   return `You lit ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'}.`;
+}
+
+/** The same, as somebody says it about themselves on a picture they keep. */
+export function iTold(lang: Lang, lines: number, whole: boolean): string {
+  if (lang === 'te') return whole ? 'పేజీ మొత్తం గుర్తుంచుకుని చెప్పాను.' : lines === 1 ? 'గుర్తుంచుకుని ఒక వాక్యం చెప్పాను.' : `గుర్తుంచుకుని ${lines} వాక్యాలు చెప్పాను.`;
+  if (lang === 'hi') return whole ? 'मैंने पूरा पन्ना याद से सुनाया।' : lines === 1 ? 'मैंने एक पंक्ति याद से सुनाई।' : `मैंने ${lines} पंक्तियाँ याद से सुनाईं।`;
+  return whole ? 'I told back the whole page from memory.' : `I told back ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'} from memory.`;
 }

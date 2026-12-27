@@ -3,10 +3,12 @@ import {
   type Texture, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
 import { crow } from './crow.js';
-import { type CutSheet, Paper, type PaperOptions } from './paper.js';
+import { type CutSheet, DARK, Paper, type PaperOptions } from './paper.js';
 
 /** The page of the book that lies in front of you, and the one that stands behind it. */
 export const PAGE = { wide: 6.7, front: 2.0, fold: -2.0, high: 4.3 };
+/** Sharper than this nobody sees, and on slow devices less is enough. */
+const RATIOS = [2, 1.4, 1, 0.7];
 const LAMP = new Color('#ffce8f');
 
 export type Ease = (t: number) => number;
@@ -22,7 +24,10 @@ interface Move {
   then?: (() => void) | undefined;
 }
 
-export type Play = (stage: Theatre) => { lines: (() => void)[]; tick?(seconds: number, now: number): void };
+export type Sound = 'paper' | 'pebble' | 'water' | 'knock' | 'drop' | 'wings';
+
+/** What happens for each line. Says after how many seconds the next line may begin. */
+export type Play = (stage: Theatre) => { lines: (() => number)[]; tick?(seconds: number, now: number): void };
 const PLAYS: Record<string, Play> = { crow };
 
 /**
@@ -51,6 +56,21 @@ export class Theatre {
   private frame = 0;
   private last = 0;
   private now = 0;
+  private readonly queue: number[] = [];
+  private hushed = false;
+  private lampOn = 0;
+  private brightness = 0.13;
+  private gloom = DARK;
+  private wanted: { then?: (() => void) | undefined } | undefined;
+  private ends: (() => void) | undefined;
+  private hurry = 1;
+  private size: [number, number, number] | undefined;
+  private large = false;
+  private slow = 0;
+  private level = 0;
+  /** After every picture that was drawn. */
+  onFrame: (() => void) | undefined;
+  private freeAt = 0;
   private lampNow = 0;
   private spotNow = 0;
   private spotTo = 0;
@@ -62,6 +82,7 @@ export class Theatre {
   constructor(readonly canvas: HTMLCanvasElement, readonly sheet: CutSheet, readonly picture: Texture, pages: Texture, name: string, calm: boolean) {
     this.calm = calm;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.picture.colorSpace = pages.colorSpace = SRGBColorSpace;
@@ -103,6 +124,10 @@ export class Theatre {
     }
     this.papers.length = 0;
     this.moves = [];
+    this.queue.length = 0;
+    this.freeAt = this.now;
+    this.wanted = this.ends = undefined;
+    this.hurry = 1;
     this.lit = [];
     this.scenery.length = 0;
     this.play = this.build();
@@ -113,14 +138,16 @@ export class Theatre {
   }
 
   /** The back page stands up. */
-  unfold(then: () => void): void {
-    if (this.calm) return then();
+  unfold(): void {
+    if (this.calm) return;
     this.stood = 0;
+    // Nobody stands up on a page that is still moving.
+    this.freeAt = this.now + 0.9;
     this.shapePage();
     this.move(1.15, (t) => {
       this.stood = t;
       this.shapePage();
-    }, (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, then);
+    }, (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2);
   }
 
   private shapePage(): void {
@@ -145,7 +172,14 @@ export class Theatre {
     return new Theatre(canvas, sheet, picture, pages, name, calm);
   }
 
+  /** Who listens: the page plays the sounds. */
+  onSound: (name: Sound) => void = () => undefined;
+
   /* What a play can use */
+
+  readonly sound = (name: Sound): void => {
+    if (!this.hushed) this.onSound(name);
+  };
 
   readonly paper = (options: PaperOptions, on: Object3D = this.world): Paper => {
     const paper = new Paper(this.sheet, this.picture, options);
@@ -159,7 +193,11 @@ export class Theatre {
     const whole = this.sheet.pieces[of.name]!;
     const { at, from } = this.sheet.pieces[name]!;
     const paper = this.paper({ name, high: at[3] * of.grain, anchor: [0.5, 0], soft: 0, ...options }, of.hinge);
-    paper.position.set((from[0] + at[2] / 2 - whole.from[0] - whole.at[2] / 2) * of.grain, (whole.from[1] - from[1]) * of.grain, deep);
+    paper.position.set(
+      (from[0] + at[2] * paper.anchor[0] - whole.from[0] - whole.at[2] * of.anchor[0]) * of.grain,
+      (whole.from[1] - from[1] + at[3] * paper.anchor[1] - whole.at[3] * of.anchor[1]) * of.grain,
+      deep,
+    );
     return paper;
   };
 
@@ -180,12 +218,19 @@ export class Theatre {
   /* What the page can use */
 
   resize(wide: number, high: number, overhang: number): void {
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.size = [wide, high, overhang];
+    if (!this.large) this.fit(wide, high, overhang, this.ratio);
+  }
+
+  private fit(wide: number, high: number, overhang: number, ratio: number): void {
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(wide, high, false);
     this.camera.aspect = wide / high;
     this.wide = Math.max(PAGE.wide, (5.5 * wide) / high / overhang);
     this.shapePage();
     this.spread();
+    // A wider page needs a wider light.
+    this.lamp.angle = Math.atan(Math.tan(0.46) * (0.25 + (0.75 * this.wide) / PAGE.wide));
     // The front edge of the page is exactly as wide as the page of text below it, and lies exactly on top of it.
     const { y, z } = this.eye;
     const away = z - PAGE.front;
@@ -206,23 +251,69 @@ export class Theatre {
   setLines(lit: boolean[], quiet = false): void {
     const fresh = lit.map((yes, line) => (yes && !this.lit[line] ? line : -1)).filter((line) => line >= 0);
     this.lit = [...lit];
-    fresh.forEach((line, i) => {
-      if (quiet || this.calm) this.play?.lines[line]?.();
-      else this.after(0.25 + i * 1.5, () => this.play?.lines[line]?.());
-    });
+    // One after the other, in the order of the story, however much was told in one breath.
+    if (!this.queue.length) this.freeAt = Math.max(this.freeAt, this.now + 0.25);
+    this.queue.push(...fresh);
     if (fresh.length && (quiet || this.calm)) this.finish();
     this.wake();
   }
 
   /** Everything that still has to happen has happened. */
   finish(): void {
-    for (let i = 0; this.moves.length && i < 400; i++) {
+    this.hushed = true;
+    for (let i = 0; (this.moves.length || this.queue.length) && i < 900; i++) {
       this.now += 0.1;
+      this.nextLine();
       this.stepMoves();
     }
+    this.play?.tick?.(1, this.now);
+    this.hushed = false;
     for (const paper of this.papers) paper.settle();
     this.spotTo = this.spotNow = 0;
     this.wake();
+  }
+
+  /** The lamp of the page: 0 is out, 1 is full light. */
+  setLamp(lamp: number): void {
+    this.lampOn = lamp;
+    this.wake();
+  }
+
+  /** Everything folds down and stands up once more, from the first line to the last. */
+  encore(then?: () => void, atOnce = false): void {
+    if (this.calm || !this.lit.some(Boolean)) return void then?.();
+    this.wanted = { then };
+    if (atOnce) {
+      this.finish();
+      this.playAgain();
+    }
+    this.wake();
+  }
+
+  private playAgain(): void {
+    const { then } = this.wanted!;
+    this.wanted = undefined;
+    const lines = this.lit;
+    for (const paper of this.papers) if (paper.parent === this.world) paper.stands = paper.lit = 0;
+    this.sound('paper');
+    this.after(0.62, () => {
+      this.reset();
+      this.setLines(lines);
+      this.ends = then;
+      this.hurry = 1.3;
+    });
+  }
+
+  /** The stage as large as a picture needs it, whatever the size of the screen. Give nothing to go back. */
+  enlarge(wide?: number, high = 0, overhang = 1): void {
+    if (wide) {
+      this.large = true;
+      this.fit(wide, high, overhang, 1);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    this.large = false;
+    if (this.size) this.resize(...this.size);
   }
 
   leanTo(x: number, y: number): void {
@@ -249,11 +340,36 @@ export class Theatre {
 
   private readonly draw = (time: number): void => {
     if (this.frame === -1) return;
-    const seconds = Math.min(0.05, Math.max(0.001, (time - this.last) / 1000));
+    const passed = Math.max(0.001, (time - this.last) / 1000);
     this.last = time;
-    this.frame = this.step(seconds) ? requestAnimationFrame(this.draw) : 0;
+    this.watch(passed);
+    // A slow phone shows fewer pictures, but the story does not get slower.
+    const seconds = Math.min(0.15, passed);
+    const parts = Math.ceil(seconds / 0.05);
+    let moving = false;
+    for (let i = 0; i < parts; i++) moving = this.step(seconds / parts);
+    this.frame = moving ? requestAnimationFrame(this.draw) : 0;
     this.renderer.render(this.scene, this.camera);
+    this.onFrame?.();
   };
+
+  /** Too slow for this device: a smaller picture and a simpler shadow. */
+  private watch(passed: number): void {
+    // One long wait is not a slow device. It was asleep, or something else was loading.
+    if (passed > 0.4 || this.large) return;
+    this.slow = Math.max(0, this.slow + (passed > 0.036 ? 1 : -0.5));
+    if (this.slow < 16 || this.level >= RATIOS.length - 1) return;
+    this.slow = 0;
+    this.level += 1;
+    this.lamp.shadow.mapSize.setScalar(512);
+    this.lamp.shadow.map?.dispose();
+    this.lamp.shadow.map = null;
+    if (this.size) this.fit(...this.size, this.ratio);
+  }
+
+  private get ratio(): number {
+    return Math.min(devicePixelRatio, RATIOS[this.level]!);
+  }
 
   private stepMoves(): void {
     const { moves } = this;
@@ -266,25 +382,45 @@ export class Theatre {
     }
   }
 
+  private nextLine(): void {
+    if (this.queue.length && this.now >= this.freeAt) this.freeAt = this.now + (this.play?.lines[this.queue.shift()!]?.() ?? 0);
+  }
+
   /** @returns whether anything still moves */
   private step(seconds: number): boolean {
-    this.now += seconds;
+    // Whoever tells a lot at once does not have to wait for long.
+    this.now += seconds * Math.max(this.hurry, Math.min(1.9, 1 + 0.25 * this.queue.length));
+    this.nextLine();
     this.stepMoves();
-    let moving = this.moves.length > 0;
+    let moving = this.moves.length > 0 || this.queue.length > 0;
+    if (!moving && this.wanted && this.now > this.freeAt) this.playAgain();
+    else if (!moving && this.ends && this.now > this.freeAt + 1.6) {
+      const then = this.ends;
+      this.ends = undefined;
+      this.hurry = 1;
+      then();
+    }
+    moving ||= Boolean(this.wanted || this.ends || this.moves.length);
     // Two small steps are calmer than one large one.
     for (const paper of this.papers) moving = [0, 1].map(() => paper.step(seconds / 2)).some(Boolean) || moving;
     this.play?.tick?.(seconds, this.now);
 
     // Every line gives the lamp a little of its light back.
     const share = this.lit.filter(Boolean).length / Math.max(1, this.lit.length);
-    const lampTo = 3.6 + 1.6 * share;
+    const bright = Math.max(share, this.lampOn * 0.9);
+    const gloomTo = DARK + this.lampOn * 0.26;
+    this.gloom += (gloomTo - this.gloom) * Math.min(1, seconds * 2);
+    if (Math.abs(gloomTo - this.gloom) > 0.004) moving = true;
+    for (const paper of this.papers) paper.gloom = this.gloom;
+    const lampTo = 3.6 + 1.6 * bright;
     const spotTo = this.now < this.busy ? this.spotTo : 0;
     this.lampNow += (lampTo - this.lampNow) * Math.min(1, seconds * 2.2);
     this.spotNow += (spotTo - this.spotNow) * Math.min(1, seconds * 5);
     this.lamp.intensity = this.lampNow;
     this.spot.intensity = this.spotNow * 2.2;
     this.spot.target.position.lerp(this.aim, Math.min(1, seconds * 6));
-    this.page.color.setScalar(0.13 + 0.72 * share ** 1.15);
+    this.brightness += (0.13 + 0.72 * bright ** 1.15 - this.brightness) * Math.min(1, seconds * 3);
+    this.page.color.setScalar(this.brightness);
 
     const { lean, eye } = this;
     lean.x += (lean.toX - lean.x) * Math.min(1, seconds * 3.5);
