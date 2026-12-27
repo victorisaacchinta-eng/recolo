@@ -2,11 +2,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { PageReply, TellReply, TellRequest } from '../src/shared/api.js';
 import type { Trouble } from '../src/shared/words.js';
 import { RATE } from '../src/shared/wav.js';
-import type { CutterEvents } from '../src/ui/cutter.js';
-import type { NoEars } from '../src/ui/ears.js';
+import type { EarEvents, NoEars } from '../src/ui/ears.js';
 import type { PhotoLook } from '../src/ui/photo.js';
 import { Refused } from '../src/ui/server.js';
-import { BAD_PHOTO, NO_EARS, SAY } from '../src/ui/speech.js';
+import { BAD_PHOTO, SAY } from '../src/ui/speech.js';
 import { PAGES } from '../src/shared/pages.js';
 import { TROUBLE } from '../src/shared/words.js';
 import { Telling } from '../src/ui/telling.js';
@@ -16,7 +15,7 @@ const sound = (seconds: number) => new Float32Array(RATE * seconds);
 
 let asked: { request: TellRequest; seconds: number | undefined }[];
 let answers: (Partial<TellReply> | Trouble)[];
-let ear: CutterEvents;
+let ear: EarEvents;
 let missing: NoEars | undefined;
 let open: boolean;
 let speaking: boolean;
@@ -200,9 +199,11 @@ test('one word waits for the next piece', async () => {
 
 test('three times nothing: the page says that it hears you', async () => {
   await telling.closeBook();
-  await speak();
+  await speak({ text: 'కాకి ఆకులు వేసింది.' });
+  expect(telling.view).toMatchObject({ loose: 'కాకి ఆకులు వేసింది.', hint: undefined });
+  // There are no words to show, so it has to be said at once.
   await speak('unheard');
-  expect(telling.view.hint).toBeUndefined();
+  expect(telling.view).toMatchObject({ loose: '', hint: TROUBLE.unheard });
   await speak();
   expect(telling.view.hint).toBe(SAY.notHere);
   await speak({ lit: [0] });
@@ -248,7 +249,42 @@ test('the phone is locked: the microphone goes off at once', async () => {
 test('no microphone: the page says what to do', async () => {
   missing = 'not-here';
   await telling.closeBook();
-  expect(telling.view).toMatchObject({ hearing: 'off', hint: NO_EARS['not-here'] });
+  expect(telling.view).toMatchObject({ hearing: 'off', missing: 'not-here' });
+  // Whoever types from now on is not told again.
+  telling.typeInstead();
+  expect(telling.view.missing).toBeUndefined();
+});
+
+test('the microphone is on and nothing comes: it is said, and the first word takes it back', async () => {
+  await telling.closeBook();
+  await wait(5);
+  expect(telling.view.silent).toBe(false);
+  await wait(5);
+  expect(telling.view).toMatchObject({ hearing: 'on', silent: true });
+  await speak({ lit: [0] });
+  expect(telling.view.silent).toBe(false);
+  await wait(4);
+  expect(telling.view.silent).toBe(false);
+});
+
+test('somebody calls and the phone takes the microphone: the page says that it stopped', async () => {
+  await telling.closeBook();
+  ear.onLost?.();
+  expect(telling.view.hearing).toBe('asleep');
+  await telling.speakInstead();
+  expect(telling.view.hearing).toBe('on');
+});
+
+test('while the question is read aloud nobody is told to speak', async () => {
+  start.voices = 'a';
+  await telling.closeBook();
+  await speak({ lit: [0, 1, 2, 3, 4, 5] });
+  const asked = telling.done();
+  await wait(0.5);
+  expect(telling.view).toMatchObject({ phase: 'question', asks: true });
+  await wait(2);
+  await asked;
+  expect(telling.view.asks).toBe(false);
 });
 
 test('an answer that comes too late changes nothing on the next page', async () => {

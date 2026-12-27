@@ -184,17 +184,13 @@ test('a page of my own book: its words are cut out of paper, and nobody can read
   expect(errors).toEqual([]);
 });
 
-test('on a very small phone the question stands above the field, not behind it', async ({ page }) => {
+test('on a very small phone the question and the field are both in sight', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await closeTheBook(page);
   await expect(table(page)).toHaveAttribute('data-stage', 'true');
   await tell(page, TOLD.thirsty);
   await expect(lit(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'I am done' }).click();
-  await expect(page.locator('.asks')).toBeVisible();
-  const hidden = () => page.evaluate(() => {
-    const [question, bar] = ['.asks', '.now .handy'].map((one) => document.querySelector(one)!.getBoundingClientRect());
-    return question!.bottom - bar!.top;
-  });
-  await expect.poll(hidden).toBeLessThan(1);
+  await expect(page.locator('.asks')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Your answer')).toBeInViewport({ ratio: 1 });
 });

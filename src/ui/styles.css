@@ -42,7 +42,6 @@
   --ease-turn: cubic-bezier(0.77, 0, 0.175, 1);
   /* 1 is full light. The canvas on the page moves it. */
   --lamp: 1;
-  --loud: 0;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -404,15 +403,32 @@ button:disabled { cursor: default; opacity: 0.55; }
 .languages, .actions, .recorded { transition: opacity 450ms var(--ease-out); }
 .table[data-hush='true'] :is(.languages, .actions, .recorded) { opacity: 0.4; }
 .now { margin-top: 1.4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; }
-.loose { opacity: 0.8; }
-.loose, .notes li, .hint { overflow-wrap: anywhere; }
+.words, .notes li, .hint { overflow-wrap: anywhere; }
 .hint { color: var(--bright); }
-.listening { display: flex; align-items: baseline; gap: 0.8rem; }
-/* A pencil line that grows while you speak. No wave, no picture of a microphone. */
-.pencil { width: 7rem; height: 2px; align-self: center; border-radius: 1px; background: var(--pencil); transform-origin: left; transform: scaleX(calc(0.12 + 0.88 * var(--loud))); transition: transform 120ms linear; }
+/* Is it listening? The microphone burns like the lamp while it is on, and the strokes follow the voice. */
+.ear { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem 0.9rem; }
+.mic { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; color: var(--pencil); border: 1.5px solid #7d6548; }
+.mic svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.mic rect { fill: currentColor; stroke: none; }
+.ear[data-state='practice'] rect, .ear:is([data-state='blocked'], [data-state='starting'], [data-state='asleep']) rect { fill: none; stroke: currentColor; }
+.ear:is([data-state='ready'], [data-state='hearing'], [data-state='heard'], [data-state='nothing']) .mic { color: var(--ink); background: var(--flare); border-color: var(--flare); }
+.ear[data-state='hearing'] .mic { outline: 5px solid color-mix(in srgb, var(--flare) 34%, transparent); }
+.state { font-weight: 600; font-size: 1.375rem; line-height: 1.25; color: var(--bright); }
+.level { display: block; width: 100%; max-width: 19rem; height: 1.6rem; margin-top: 0.15rem; color: var(--flare); outline: 0 none #7d6548; }
+.more { line-height: 1.4; color: var(--bright); }
+.below { display: flex; flex-direction: column; gap: 0.5rem; }
+.below:empty { display: none; }
+/* The browser usually says yes at once. Then nobody has to read this first. */
+.ear[data-state='starting'] > :not(.mic) { animation: arrive 200ms linear 500ms backwards; }
+.said { line-height: 1.4; }
+.said .words { color: var(--bright); }
+.said .words::before { content: '“'; }
+.said .words::after { content: '”'; }
+.said[data-found='true'] .verdict { color: var(--flare); }
 .tail { height: 0; }
-.now .handy { width: 100%; }
-.now .actions { margin-top: 1.1rem; }
+.now .handy { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+.now .handy > .main { align-self: start; }
+.now .actions { margin-top: 0.4rem; }
 .recorded li { margin-top: 0.35rem; }
 .recorded .quiet { line-height: 1.45; }
 .field { width: 100%; }
@@ -461,9 +477,8 @@ button:disabled { cursor: default; opacity: 0.55; }
   .name { order: 0; min-height: 0; padding: 0.85rem 0 0.75rem; }
   .languages { gap: 0 1rem; font-size: 1rem; }
   .above { order: 1; margin-bottom: 1rem; }
-  /* In the dark the thumb and the eyes are at the bottom, so the prompt stands there too. A question takes its place. */
-  .table[data-phase='telling'] .above { order: 2; margin: 1rem 0 0; }
-  .table[data-phase='question'] .above { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  /* In the dark the thumb and the eyes are at the bottom, so everything that is said stands there. */
+  .table:is([data-phase='telling'], [data-phase='question']) .above { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   h1.above { font-size: 1.1875rem; line-height: 1.32; }
   .result { font-size: 1.375rem; margin-bottom: 0.25rem; }
   .prompt { font-size: 1.1875rem; }
@@ -471,9 +486,8 @@ button:disabled { cursor: default; opacity: 0.55; }
   .photo { padding: 0; }
   .photo img { max-height: calc(100svh - 15rem); }
   .title { margin-bottom: 1rem; }
-  .table { --stage: clamp(11.5rem, 100svh - 30rem, 19rem); }
-  /* The result stands above it now. */
-  .table[data-phase='end'] { --stage: clamp(11.5rem, 100svh - 36rem, 19rem); }
+  /* The theatre takes what the page and the buttons leave. */
+  .table { --stage: clamp(6.75rem, 100svh - var(--rest, 28rem), 19rem); }
   .table[data-stage='true'] .stage { --over: 1rem; }
   .table[data-stage='true'] .sheet { padding: 0.7rem 1.35rem 0.8rem; }
   .text { font-size: 1.125rem; line-height: 1.7; }
@@ -494,8 +508,6 @@ button:disabled { cursor: default; opacity: 0.55; }
   /* Begins below the bar with the buttons, so no line of it is cut in half. */
   .table[data-phase='cover'] .small { margin: 3.4rem 0 1.4rem; }
   .small { margin: 1.2rem 0 1.6rem; }
-  .now > * { margin-top: 0.9rem; }
-  .now > button { width: auto; align-self: flex-start; }
   .margin > .handy, .now > .handy {
     order: 3;
     position: sticky;
@@ -507,16 +519,47 @@ button:disabled { cursor: default; opacity: 0.55; }
     padding: 0.8rem max(1rem, calc(50% - 17rem)) max(0.8rem, env(safe-area-inset-bottom));
     background: var(--bar);
   }
-  .now .actions { margin-top: 0.8rem; gap: 0.5rem 1.4rem; }
-  .now .actions:first-child { margin-top: 0; }
-  .tail { height: 0; margin-top: 0 !important; }
+  /* Something is still hidden behind the bar. */
+  .margin > .handy::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: 2.5rem;
+    background: linear-gradient(transparent, var(--bar));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 200ms linear;
+  }
+  .table[data-more='true'] .margin > .handy::before { opacity: 1; }
+  .now > .handy { gap: 0.65rem; }
+  .below .asks { font-size: 1.25rem; line-height: 1.3; }
+  .now .actions { margin-top: 0; gap: 0.5rem 1.4rem; }
+  .now .tail, .notes { display: none; }
+  .more, .said, .hint { font-size: 1rem; line-height: 1.35; }
+  /* Room for three rows, so the page does not jump when words come and go. */
+  .now .below { display: flex; min-height: 4.05rem; gap: 0.3rem; }
   .main { padding: 0.75rem 1.1rem 0.6rem; font-size: 1.0625rem; }
-  /* There is no margin on a phone, so only the last words stand under the page. */
-  .notes { margin-top: 0; }
-  .notes ol { min-height: 0 !important; }
-  .notes li { position: static; transform: none !important; margin-top: 0.9rem; }
-  .notes li:not(:last-child) { display: none; }
   .recorded li:nth-child(n + 3) { display: none; }
+}
+
+/* A phone whose browser shows its bars. Smaller letters, and the whole page still stands on one screen. */
+@media (max-width: 60rem) and (max-height: 45rem) {
+  .table:is([data-phase='telling'], [data-phase='question']) .name { display: none; }
+  .table:is([data-phase='telling'], [data-phase='question']) .book { margin-top: 0.4rem; }
+  .table[data-phase='reading'] .sheet { padding: 1.1rem 1.35rem 0.9rem; }
+  .table[data-phase='reading'] .title { font-size: 1.25rem; margin-bottom: 0.6rem; }
+  .table[data-phase='reading'] .text { font-size: 1.0625rem; line-height: 1.5; }
+  .above { margin-bottom: 0.7rem; }
+  .now > .handy, .margin > .handy { padding-top: 0.65rem; }
+}
+@media (max-width: 60rem) and (max-height: 38rem) {
+  .table[data-stage='true'] .text { font-size: 0.875rem; line-height: 1.42; }
+  .table[data-stage='true'] .sheet { padding-block: 0.5rem 0.55rem; }
+  .table[data-phase='reading'] .text { font-size: 1rem; line-height: 1.45; }
+  .state { font-size: 1.25rem; }
+  .mic { width: 2.9rem; height: 2.9rem; }
+  .result { font-size: 1.25rem; }
+  .prompt { font-size: 1.0625rem; }
 }
 
 /* The smallest phones */

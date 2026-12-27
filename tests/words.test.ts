@@ -4,10 +4,10 @@ import { ANSWERS, SENTENCES } from '../src/shared/recorded.js';
 import { FEWEST_WORDS, MOST_WORDS, pageFrom, plain, proseOf, snippetsOf } from '../src/shared/text.js';
 import { TROUBLE, type Sentence } from '../src/shared/words.js';
 import { answersFor, sentencesFor } from '../src/ui/practice.js';
-import { BAD_PHOTO, NO_EARS, SAY, youLit } from '../src/ui/speech.js';
+import { BAD_PHOTO, EAR, NO_EARS, SAY, WAY_OUT, youLit } from '../src/ui/speech.js';
 
 test('every sentence exists in all three languages and in its own letters', () => {
-  const all: Sentence[] = [TROUBLE, SAY, NO_EARS, BAD_PHOTO].flatMap((one) => Object.values(one));
+  const all: Sentence[] = [TROUBLE, SAY, EAR, NO_EARS, WAY_OUT, BAD_PHOTO].flatMap((one) => Object.values(one));
   expect(all.length).toBeGreaterThan(50);
   for (const { en, te, hi } of all) {
     expect(te).toMatch(/[\u0c00-\u0c7f]/);

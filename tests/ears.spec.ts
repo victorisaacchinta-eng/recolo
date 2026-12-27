@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { RATE, toWav } from '../src/shared/wav.js';
-import { NO_EARS, SAY } from '../src/ui/speech.js';
+import { EAR, NO_EARS, SAY, WAY_OUT } from '../src/ui/speech.js';
 import { HEARD } from './heard.js';
 
 /** Something that sounds a little like a voice: a low tone with its overtones, in syllables. */
@@ -49,7 +49,10 @@ test('speaks for a while, is asked, answers, and the lamp comes on', async ({ pa
   await expect(page.getByText(SAY.yourVoice[lang])).toBeVisible();
   await page.getByRole('button', { name: SAY.open[lang] }).click();
   await page.getByRole('button', { name: SAY.close[lang] }).click();
-  await expect(page.locator('.listening')).toBeVisible();
+  await expect(page.locator('.state')).toHaveText(EAR.ready[lang]);
+  // While somebody speaks, the page says so, and the words come back as they were understood.
+  await expect(page.locator('.state')).toHaveText(EAR.hearing[lang], { timeout: 10_000 });
+  await expect(page.locator('.state')).toHaveText(EAR.goOn[lang], { timeout: 10_000 });
   await expect(page.locator('[data-light=lit]')).toHaveCount(6, { timeout: 30_000 });
   await expect(page.getByText('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(SAY.whole[lang])).toBeVisible({ timeout: 20_000 });
@@ -67,9 +70,81 @@ test('without a microphone the page says what to do, and typing works', async ({
   await expect(page.getByText(SAY.yourVoice[lang])).toBeVisible();
   await page.getByRole('button', { name: SAY.open[lang] }).click();
   await page.getByRole('button', { name: SAY.close[lang] }).click();
-  await expect(page.getByRole('alert')).toContainText(NO_EARS['not-allowed'][lang]);
+  await expect(page.locator('.state')).toHaveText(NO_EARS['not-allowed'][lang]);
+  await expect(page.getByText(WAY_OUT['not-allowed'][lang])).toBeVisible();
+  await expect(page.getByRole('button', { name: EAR.again[lang] })).toBeVisible();
   await page.locator('#words').fill('కాకి తాగేసింది.');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-light=lit]')).toHaveCount(1);
+  await context.close();
+});
+
+/** What is left of the screen while the browser shows its bars: a small Android phone, an iPhone SE, a common Android phone. */
+for (const [width, height] of [[360, 560], [375, 553], [393, 680]] as const) {
+  test(`${width} by ${height}: the scene, the page and the microphone stand on one screen`, async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: 'http://localhost:5175', locale: 'en-IN', viewport: { width, height }, isMobile: true, hasTouch: true, permissions: ['microphone'],
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(page.getByText(SAY.yourVoice.en)).toBeAttached();
+    await page.getByRole('button', { name: SAY.open.en }).tap();
+    await page.getByRole('button', { name: SAY.close.en }).tap();
+    await expect(page.locator('.table')).toHaveAttribute('data-stage', 'true');
+    /** How much of the page lies behind the bar at the bottom, and where the scene begins. */
+    const place = () =>
+      page.evaluate(() => {
+        const [stage, sheet, bar] = ['.stage', '.sheet', '.handy'].map((one) => document.querySelector(one)!.getBoundingClientRect());
+        return { hidden: Math.round(sheet!.bottom - bar!.top), above: Math.round(stage!.top), bar: Math.round(bar!.bottom - innerHeight) };
+      });
+    const fits = async () => {
+      await expect.poll(async () => (await place()).hidden, { timeout: 8_000 }).toBeLessThanOrEqual(12);
+      expect((await place()).above).toBeGreaterThanOrEqual(0);
+      expect(Math.abs((await place()).bar)).toBeLessThanOrEqual(1);
+    };
+    await expect(page.locator('.state')).toHaveText(EAR.ready.en);
+    await expect(page.locator('.ear')).toBeInViewport({ ratio: 1 });
+    await fits();
+    await expect(page.locator('.said')).toBeInViewport({ ratio: 1, timeout: 15_000 });
+    await expect(page.locator('.said .verdict')).toHaveText(EAR.found.en);
+    await fits();
+    await page.getByRole('button', { name: SAY.done.en }).tap();
+    await expect(page.locator('.asks')).toBeInViewport({ ratio: 1, timeout: 15_000 });
+    await page.getByRole('button', { name: SAY.forgot.en }).tap();
+    await expect(page.locator('.result')).toBeInViewport({ ratio: 1 });
+    await fits();
+    await context.close();
+  });
+}
+
+test('the microphone is on but nothing arrives: the page says so', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: 'http://localhost:5175', locale: 'te-IN' });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: SAY.open.te }).click();
+  await page.getByRole('button', { name: SAY.close.te }).click();
+  await expect(page.locator('.state')).toHaveText(EAR.ready.te);
+  await expect(page.locator('.state')).toHaveText(EAR.nothing.te, { timeout: 15_000 });
+  await expect(page.getByText(EAR.louder.te)).toBeVisible();
+  await context.close();
+});
+
+test('another app holds the microphone: the page says it, and trying again works', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: 'http://localhost:5175', locale: 'hi-IN', permissions: ['microphone'] });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    let tries = 0;
+    navigator.mediaDevices.getUserMedia = (wanted) => (tries++ === 0 ? Promise.reject(new DOMException('', 'NotReadableError')) : real(wanted));
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: SAY.open.hi }).click();
+  await page.getByRole('button', { name: SAY.close.hi }).click();
+  await expect(page.locator('.state')).toHaveText(NO_EARS['in-use'].hi);
+  await page.getByRole('button', { name: EAR.again.hi }).click();
+  await expect(page.locator('.state')).toHaveText(EAR.ready.hi);
   await context.close();
 });

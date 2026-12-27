@@ -3,13 +3,12 @@ import { OLD_PAGE, PAGES, questionFor, type Lang, type Page } from '../shared/pa
 import { darkestLine, tidy } from '../shared/rule.js';
 import { RATE } from '../shared/wav.js';
 import { TROUBLE, type Sentence, type Trouble } from '../shared/words.js';
-import type { CutterEvents } from './cutter.js';
 import { join } from './cutter.js';
-import type { NoEars } from './ears.js';
+import type { EarEvents, NoEars } from './ears.js';
 import type { PhotoLook } from './photo.js';
 import { answersFor } from './practice.js';
 import { Refused, type Server } from './server.js';
-import { BAD_PHOTO, NO_EARS, SAY } from './speech.js';
+import { BAD_PHOTO, SAY } from './speech.js';
 
 /** cover: the closed book under the lamp, before anything else. Once open, it only comes back with a new visit. */
 export type Phase = 'cover' | 'photo' | 'reading' | 'telling' | 'question' | 'end';
@@ -51,6 +50,12 @@ export interface View {
   speaking: boolean;
   busy: boolean;
   hint: Sentence | undefined;
+  /** Why there is no microphone, although somebody wanted to speak. */
+  missing: NoEars | undefined;
+  /** The microphone is on, but not one word has come. */
+  silent: boolean;
+  /** The question is being read aloud, so the microphone waits. */
+  asks: boolean;
   /** Words are waiting because the internet was too slow. */
   stuck: boolean;
   /** No more pages for now. */
@@ -69,7 +74,7 @@ export interface EarsLike {
 
 export interface Tools {
   server: Server;
-  ears(events: CutterEvents): EarsLike;
+  ears(events: EarEvents): EarsLike;
   /** Plays a question. Ends when the voice is silent again, also if there is no sound. */
   play(voice: string | Blob): Promise<void>;
   loudness(value: number): void;
@@ -86,6 +91,8 @@ type Piece = { text: string; sound?: undefined } | { sound: Float32Array; text?:
 
 const SECOND = 1_000;
 const START_HINT = 6 * SECOND;
+/** Nobody should talk to a page that does not hear them. */
+const SILENT_AFTER = 9 * SECOND;
 const HELP_AFTER = 13 * SECOND;
 const QUESTION_AFTER = 5 * SECOND;
 const ANSWER_WITHIN = 12 * SECOND;
@@ -163,6 +170,9 @@ export class Telling {
       hearing: 'off',
       speaking: false,
       busy: false,
+      missing: undefined,
+      silent: false,
+      asks: false,
       ...nothingSaid,
     };
   }
@@ -356,11 +366,11 @@ export class Telling {
 
   private async listen(): Promise<void> {
     const { round } = this;
-    this.show({ hearing: 'starting', hint: undefined });
+    this.show({ hearing: 'starting', hint: undefined, missing: undefined });
     const ears = this.tools.ears({
       onStart: () => {
         this.saidSomething = true;
-        this.show({ speaking: true, hint: undefined });
+        this.show({ speaking: true, silent: false, hint: undefined });
       },
       onPiece: (sound) => {
         this.quietSince = Date.now();
@@ -370,6 +380,7 @@ export class Telling {
         if (this.spokenSeconds >= SPEECH_SECONDS && this.view.phase === 'telling') void this.done();
       },
       onLoudness: this.tools.loudness,
+      onLost: () => this.fallAsleep(),
     });
     this.ears = ears;
     let missing: NoEars | undefined;
@@ -381,7 +392,7 @@ export class Telling {
     if (round !== this.round || this.ears !== ears) return ears.close();
     if (missing) {
       this.ears = undefined;
-      this.show({ hearing: 'off', hint: NO_EARS[missing] });
+      this.show({ hearing: 'off', missing });
       return;
     }
     this.quietSince = this.openSince = Date.now();
@@ -394,7 +405,7 @@ export class Telling {
     this.timer = undefined;
     this.ears?.close();
     this.ears = undefined;
-    this.show({ hearing: 'off', speaking: false });
+    this.show({ hearing: 'off', speaking: false, silent: false, asks: false });
   }
 
   private stop(): void {
@@ -402,12 +413,12 @@ export class Telling {
     this.queue = [];
     this.sending = false;
     this.deafen();
-    this.show({ busy: false, stuck: false });
+    this.show({ busy: false, stuck: false, missing: undefined });
   }
 
   typeInstead(): void {
     this.deafen();
-    this.show({ hint: undefined });
+    this.show({ hint: undefined, missing: undefined });
   }
 
   speakInstead(): Promise<void> {
@@ -425,6 +436,7 @@ export class Telling {
   private tick(): void {
     if (this.view.hearing !== 'on' || this.ears?.isSpeaking || this.sending || this.queue.length > 0) return;
     const quiet = Date.now() - this.quietSince;
+    if (!this.saidSomething && !this.view.silent && Date.now() - this.openSince > SILENT_AFTER) this.show({ silent: true, hint: undefined });
     if (this.view.phase === 'question') {
       if (quiet > ANSWER_WITHIN) this.leaveQuestion();
     } else if (this.view.phase === 'telling') {
@@ -432,7 +444,7 @@ export class Telling {
       else if (Date.now() - this.openSince > SLEEP_AFTER && quiet > SLEEP_AFTER / 2) this.fallAsleep();
       // Somebody who is shy or stuck gets one small question to begin with. Only once.
       else if (!this.newlyLit && !this.helped && quiet > HELP_AFTER) void this.help();
-      else if (!this.saidSomething && quiet > START_HINT && !this.view.hint) this.show({ hint: SAY.start });
+      else if (!this.saidSomething && quiet > START_HINT && !this.view.hint && !this.view.silent) this.show({ hint: SAY.start });
     }
   }
 
@@ -555,9 +567,10 @@ export class Telling {
     });
   }
 
-  private missed(text: string, hint: Sentence = SAY.notHere): void {
+  private missed(text: string, hint: Sentence): void {
     this.misses += 1;
-    this.show({ loose: text, ...(this.misses >= 3 ? { hint } : {}) });
+    // Words that were not found are shown with a note. If there are no words to show, it has to be said at once.
+    this.show({ loose: text, ...(this.misses >= 3 || !text ? { hint } : {}) });
   }
 
   private takeTelling(reply: TellReply): void {
@@ -577,7 +590,7 @@ export class Telling {
     this.before = reply.wait ? words : reply.text;
     this.waits = reply.wait;
     if (reply.wait) this.show({ loose: words, hint: SAY.andThen });
-    else this.missed(words);
+    else this.missed(words, words ? SAY.notHere : TROUBLE.unheard);
   }
 
   /** One word alone is kept until the rest of the sentence comes. */
@@ -625,8 +638,10 @@ export class Telling {
     if (voice) {
       // While the page asks, it must not hear itself.
       this.ears?.pause();
+      this.show({ asks: true });
       await this.tools.play(voice);
       if (round !== this.round) return;
+      this.show({ asks: false });
       this.ears?.resume();
     }
     this.quietSince = Date.now();

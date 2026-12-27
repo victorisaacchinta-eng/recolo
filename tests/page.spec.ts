@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BAD_PHOTO, SAY } from '../src/ui/speech.js';
+import { BAD_PHOTO, EAR, SAY } from '../src/ui/speech.js';
 
 /** Practice mode, exactly as it runs without a key. */
 test.use({ baseURL: 'http://localhost:5174', locale: 'en-IN' });
@@ -145,7 +145,7 @@ test('typed code stays text', async ({ page }) => {
   await close(page);
   const code = '<img src=x onerror=alert(1)><script>alert(2)</script>';
   await type(page, code);
-  await expect(page.locator('.loose')).toHaveText(code);
+  await expect(page.locator('.said .words')).toHaveText(code);
   await expect(page.locator('.margin img, .margin script')).toHaveCount(0);
 });
 
@@ -172,7 +172,7 @@ test('on a phone the result is the first thing in view', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Close the book' }).click();
   await page.locator('.recorded button').first().click();
-  await expect(page.locator('.notes li')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.said .words')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'I am done' }).click();
   await expect(page.locator('.asks')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'I do not remember' }).click();
@@ -305,7 +305,7 @@ test('a phone in Telugu opens in Telugu, and the English page is one press away'
   await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
 
   await page.getByRole('button', { name: SAY.close.te }).click();
-  await expect(page.getByText(SAY.tell.te)).toBeInViewport();
+  await expect(page.getByText(EAR.practice.te)).toBeInViewport({ ratio: 1 });
   await page.locator('.recorded button').first().click();
   // The moment of the light is never out of sight, however small the phone.
   await expect(page.locator('[data-light=lit]').first()).toBeInViewport({ ratio: 1 });

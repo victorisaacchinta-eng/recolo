@@ -4,13 +4,14 @@ import { LANGS, PAGES, type Lang, type Page } from '../shared/pages.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
 import { Book, placeOf, type Place } from './Book.js';
 import type { LineLight } from './darkness.js';
+import { Ear, earOf, More } from './Ear.js';
 import { canFilm, keepFilm, keepPicture } from './keep.js';
 import { Lamp } from './Lamp.js';
 import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
 import { hasStage, Stage } from './Stage.js';
-import { iTold, SAY, youLit } from './speech.js';
+import { EAR, iTold, SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
 import { Words } from './Words.js';
 
@@ -41,10 +42,53 @@ function lampOf({ phase, page, lit }: View): number {
 /** So long until the cover has fallen shut. Then the stage opens behind the page. */
 const COVER_FALLS = 720;
 
+/** A phone, or a narrow window. The same number stands in the styles. */
+const NARROW = '(max-width: 60rem)';
+const watchNarrow = (changed: () => void) => {
+  const query = matchMedia(NARROW);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
+const useNarrow = () => useSyncExternalStore(watchNarrow, () => matchMedia(NARROW).matches);
+
+/**
+ * On a phone everything has to stand on one screen: the page, what the page
+ * hears, and the buttons. The theatre gets what the others leave.
+ */
+function useOneScreen(table: RefObject<HTMLElement | null>, key: string): void {
+  useLayoutEffect(() => {
+    const all = table.current!;
+    const measure = () => {
+      const [stage, sheet, bar] = ['.stage', '.sheet', '.handy'].map((one) => all.querySelector<HTMLElement>(one));
+      if (!stage?.offsetParent || !sheet || !bar) return;
+      const above = stage.getBoundingClientRect().top - all.getBoundingClientRect().top;
+      all.style.setProperty('--rest', `${Math.ceil(above + sheet.offsetHeight + bar.offsetHeight)}px`);
+    };
+    // What the bar still hides fades out above it, so everybody sees that the page goes on.
+    const look = () => {
+      const [sheet, bar] = ['.sheet', '.handy'].map((one) => all.querySelector(one)?.getBoundingClientRect());
+      all.dataset.more = String(!!sheet && !!bar && sheet.bottom > bar.top + 6);
+    };
+    const both = () => {
+      measure();
+      look();
+    };
+    both();
+    void document.fonts.ready.then(both);
+    addEventListener('resize', both);
+    addEventListener('scroll', look, { passive: true });
+    return () => {
+      removeEventListener('resize', both);
+      removeEventListener('scroll', look);
+    };
+  }, [table, key]);
+}
+
 const gently = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   const view = useSyncExternalStore(telling.subscribe, telling.snapshot);
+  const table = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLElement>(null);
   const book = useRef<HTMLDivElement>(null);
   const closedAt = useRef<Place>(undefined);
@@ -71,6 +115,8 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
     return () => clearTimeout(later);
   }, [wantsStage]);
 
+  useOneScreen(table, [phase, stands, ui, view.translated, page.id, earOf(view) === 'typing'].join());
+
   useEffect(() => {
     document.documentElement.lang = ui;
   }, [ui]);
@@ -80,7 +126,8 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
     if (phase === 'question') return;
     // In the dark the words and buttons under the page look after themselves.
     // On a phone the new sentence stands above the page, and people are often further down.
-    if (phase !== 'telling') scrollTo({ top: 0, behavior: gently() });
+    // In the dark a phone shows everything on one screen, so it begins at the top as well.
+    if (phase !== 'telling' || matchMedia(NARROW).matches) scrollTo({ top: 0, behavior: gently() });
     // The pressed button is gone now. The heading takes over, so the keyboard and a screen reader go on from there.
     if ((phase !== 'reading' || opened) && phase !== 'cover' && document.activeElement === document.body) {
       document.querySelector<HTMLElement>('.margin h1')?.focus({ preventScroll: true });
@@ -88,7 +135,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   }, [phase, page]);
 
   return (
-    <main className="table" data-phase={phase} data-hush={isTelling && view.busy} data-stage={stands}>
+    <main className="table" ref={table} data-phase={phase} data-hush={isTelling && view.busy} data-stage={stands}>
       <div className="lamplight" aria-hidden="true" />
       <header className="name">
         <span lang="en">Recolo</span>
@@ -338,12 +385,12 @@ function useNotePlaces(count: number, wanted: number[], start: number) {
   return { list, ...places };
 }
 
-function bringIntoSight(words: HTMLElement, lines: Element[], isQuestion: boolean): void {
+function bringIntoSight(words: HTMLElement | undefined, lines: Element[], isQuestion: boolean): void {
   const bar = document.querySelector<HTMLElement>('.now .handy');
   const covered = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
   const bottom = innerHeight - covered;
   const boxes = lines.map((line) => line.getBoundingClientRect());
-  const down = Math.max(0, words.getBoundingClientRect().bottom + 12 - bottom, ...boxes.map((box) => box.bottom + 40 - bottom));
+  const down = Math.max(0, words ? words.getBoundingClientRect().bottom + 12 - bottom : 0, ...boxes.map((box) => box.bottom + 40 - bottom));
   // The paper theatre never leaves the screen, except for a question on a very small phone. Without the question nobody can answer.
   const stage = isQuestion ? undefined : document.querySelector('.stage canvas')?.getBoundingClientRect();
   const top = Math.min(down, ...boxes.map((box) => box.top - 48), ...(stage?.height ? [stage.top] : []));
@@ -365,9 +412,13 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
     return () => watcher.disconnect();
   }, []);
 
-  const notes: (Note & { asks?: boolean })[] = question
-    ? [...view.notes, { id: 0, text: question.text, line: question.idea, asks: true }]
-    : [...view.notes];
+  // On a phone the question and the last words stand in the bar at the bottom, where they are always in sight.
+  const narrow = useNarrow();
+  const notes: (Note & { asks?: boolean })[] = narrow
+    ? []
+    : question
+      ? [...view.notes, { id: 0, text: question.text, line: question.idea, asks: true }]
+      : [...view.notes];
   const places = useNotePlaces(notes.length, notes.map((note) => tops[note.line] ?? 0), start);
   const [typing, setTyping] = useState(false);
   const canSpeak = view.maySpeak;
@@ -380,12 +431,16 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
     // As far as there is room, the newest words under the page are too. A question comes before both.
     const fresh = question ? [] : view.lit.slice(seen.current);
     seen.current = view.lit.length;
-    bringIntoSight(tail.current!, fresh.map((line) => document.querySelector(`[data-line="${line}"]`)!), question !== undefined);
-  }, [view.lit, view.notes.length, view.loose, view.hint, view.hearing, question]);
+    bringIntoSight(narrow ? undefined : tail.current!, fresh.map((line) => document.querySelector(`[data-line="${line}"]`)!), question !== undefined);
+  }, [view.lit, view.notes.length, view.loose, view.hint, view.hearing, question, narrow]);
 
+  const speak = () => {
+    setTyping(false);
+    void telling.speakInstead();
+  };
   const other = () => {
-    if (!practice && showField) void telling.speakInstead();
-    if (!practice && !showField) telling.typeInstead();
+    if (!practice && showField) return speak();
+    if (!practice) telling.typeInstead();
     setTyping(!showField);
   };
 
@@ -416,29 +471,32 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
         </ol>
       </div>
       <div className="now">
-        {view.loose && <p className="loose">{view.loose}</p>}
-        {view.hearing === 'on' && (
-          <p className="listening" data-speaking={view.speaking || view.busy}>
-            <span>{t(view.speaking || view.busy ? SAY.goOn : SAY.listening)}</span>
-            <span className="pencil" aria-hidden="true" />
-          </p>
-        )}
-        {view.hearing === 'starting' && <p className="listening">{t(SAY.allow)}</p>}
-        <Hint {...side} />
-        {view.stuck && (
-          <button type="button" className="main" onClick={() => telling.sendAgain()}>
-            {t(SAY.sendAgain)}
-          </button>
-        )}
-        {view.hearing === 'asleep' && (
-          <button type="button" className="main" onClick={() => void telling.speakInstead()}>
-            {t(SAY.asleep)}
-          </button>
-        )}
-        {practice && !typing && <Recorded {...side} />}
-        <span ref={tail} className="tail" />
         <div className="handy">
-          {showField && <Field {...side} />}
+          <Ear view={view} t={t} />
+          <div className="below">
+            {narrow && question && (
+              <p className="asks" role="alert" lang={question.lang}>
+                {question.text}
+              </p>
+            )}
+            <More view={view} t={t} />
+            <Said view={view} t={t} narrow={narrow} />
+            <Hint {...side} />
+          </div>
+          {view.stuck && (
+            <button type="button" className="main" onClick={() => telling.sendAgain()}>
+              {t(SAY.sendAgain)}
+            </button>
+          )}
+          {(view.missing || view.hearing === 'asleep') && (
+            <button type="button" className="main" onClick={speak}>
+              {t(view.missing ? EAR.again : EAR.goOnSpeaking)}
+            </button>
+          )}
+          {practice && !typing && <Recorded {...side} />}
+          <span ref={tail} className="tail" />
+          {/* Nobody opens the keyboard over the reason why there is no microphone. */}
+          {showField && <Field {...side} ready={typing} />}
           <div className="actions">
             <button type="button" className="second" onClick={() => void telling.done()}>
               {t(question ? SAY.forgot : SAY.done)}
@@ -448,8 +506,8 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
                 {t(SAY.helpMe)}
               </button>
             )}
-            {(practice || (canSpeak && view.hearing !== 'asleep')) && (
-              <button type="button" className="quiet" onClick={other}>
+            {(practice || (canSpeak && !view.missing && view.hearing !== 'asleep')) && (
+              <button type="button" className={view.silent ? 'second' : 'quiet'} onClick={other}>
                 {t(!showField ? SAY.type : practice ? SAY.pick : SAY.speak)}
               </button>
             )}
@@ -460,7 +518,24 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
   );
 }
 
-function Recorded({ telling, view, t }: Side) {
+/** The last words, as they were understood, and whether they are on the page. So a mistake of the ear can be seen. */
+function Said({ view, t, narrow }: Pick<Side, 'view' | 't'> & { narrow: boolean }) {
+  const { loose, notes, hint, question } = view;
+  // On a wide page the words that lit a line stand beside that line.
+  const words = loose || (narrow && !question ? notes.at(-1)?.text : '');
+  if (!words) return null;
+  return (
+    <div className="said" data-found={!loose}>
+      <p>
+        <span className="you">{t(EAR.youSaid)}</span> <span className="words">{words}</span>
+      </p>
+      {!loose && <p className="verdict">{t(EAR.found)}</p>}
+      {loose && !hint && <p className="verdict">{t(EAR.notFound)}</p>}
+    </div>
+  );
+}
+
+function Recorded({ telling, view }: Side) {
   const said = [...view.notes.map((note) => note.text), view.loose];
   const list = view.question
     ? answersFor(view.page, view.question.idea, view.question.lang).filter((one) => one !== view.loose)
@@ -468,7 +543,6 @@ function Recorded({ telling, view, t }: Side) {
   if (list.length === 0) return null;
   return (
     <div className="recorded">
-      <p>{t(view.question ? SAY.pickAnswer : SAY.pickWords)}</p>
       <ul>
         {list.map((text) => (
           <li key={text}>
@@ -482,7 +556,7 @@ function Recorded({ telling, view, t }: Side) {
   );
 }
 
-function Field({ telling, view, t }: Side) {
+function Field({ telling, view, t, ready }: Side & { ready: boolean }) {
   const [text, setText] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -499,7 +573,7 @@ function Field({ telling, view, t }: Side) {
           maxLength={400}
           autoComplete="off"
           enterKeyHint="send"
-          autoFocus
+          autoFocus={ready}
           onChange={(event) => setText(event.target.value)}
         />
         <button type="submit" className="second" disabled={!text.trim()}>

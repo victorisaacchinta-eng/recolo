@@ -56,9 +56,6 @@ export const SAY = {
   },
 
   tell: { en: 'Tell me what you remember.', te: 'గుర్తున్నది చెప్పండి.', hi: 'जो याद है, सुनाइए।' },
-  listening: { en: 'Listening.', te: 'వింటున్నాను.', hi: 'सुनाइए, सब सुनाई दे रहा है।' },
-  goOn: { en: 'Go on.', te: 'చెప్పండి.', hi: 'आगे बताइए।' },
-  allow: { en: 'Allow the microphone, please.', te: 'మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.', hi: 'माइक्रोफ़ोन की अनुमति दीजिए।' },
   start: {
     en: 'Start anywhere. One small thing is enough.',
     te: 'ఎక్కడి నుంచైనా మొదలుపెట్టండి. ఒక్క చిన్న విషయం చాలు.',
@@ -82,7 +79,6 @@ export const SAY = {
   },
   catchingUp: { en: 'One moment, the light is on its way.', te: 'ఒక్క క్షణం, వెలుగు వస్తోంది.', hi: 'एक पल, रोशनी आ रही है।' },
   sendAgain: { en: 'Send again', te: 'మళ్ళీ పంపండి', hi: 'फिर भेजिए' },
-  asleep: { en: 'I stopped listening. Press to go on', te: 'వినడం ఆపాను. కొనసాగించడానికి నొక్కండి', hi: 'सुनना रुक गया है। आगे बढ़ने के लिए दबाइए' },
   helpMe: { en: 'Ask me', te: 'నన్ను అడగండి', hi: 'मुझसे पूछिए' },
   done: { en: 'I am done', te: 'అయిపోయింది', hi: 'हो गया' },
   forgot: { en: 'I do not remember', te: 'గుర్తు లేదు', hi: 'याद नहीं' },
@@ -92,8 +88,6 @@ export const SAY = {
   typeHere: { en: 'Type what you remember', te: 'గుర్తున్నది టైప్ చేయండి', hi: 'जो याद है, लिखिए' },
   answerHere: { en: 'Your answer', te: 'మీ జవాబు', hi: 'आपका जवाब' },
   sayIt: { en: 'Say it', te: 'చెప్పండి', hi: 'बताइए' },
-  pickWords: { en: 'Practice. Pick what you say:', te: 'ప్రాక్టీస్. మీరు చెప్పేది ఎంచుకోండి:', hi: 'अभ्यास। आप क्या कहेंगे, चुनिए:' },
-  pickAnswer: { en: 'Practice. Pick an answer:', te: 'ప్రాక్టీస్. జవాబు ఎంచుకోండి:', hi: 'अभ्यास। जवाब चुनिए:' },
   unknown: {
     en: 'Practice does not know this sentence. It only knows the recorded ones.',
     te: 'ప్రాక్టీస్‌కి ఈ వాక్యం తెలియదు. ముందే సిద్ధం చేసిన వాక్యాలే తెలుసు.',
@@ -134,16 +128,56 @@ export const SAY = {
   anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో తీయండి', hi: 'दूसरी फ़ोटो लीजिए' },
 } as const satisfies Record<string, Sentence>;
 
+/** Is it listening? Said large, in the place that is always in sight. */
+export const EAR = {
+  starting: { en: 'Allow the microphone.', te: 'మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.', hi: 'माइक्रोफ़ोन की अनुमति दीजिए।' },
+  pressAllow: { en: 'Your browser is asking now. Press “Allow”.', te: 'బ్రౌజర్ ఇప్పుడు అడుగుతోంది. “Allow” నొక్కండి.', hi: 'ब्राउज़र अभी पूछ रहा है। “Allow” दबाइए।' },
+  ready: { en: 'Listening. Speak now.', te: 'వింటున్నాను. ఇప్పుడు చెప్పండి.', hi: 'माइक चालू है। अब बोलिए।' },
+  goOn: { en: 'Listening. Go on.', te: 'వింటున్నాను. ఇంకా చెప్పండి.', hi: 'माइक चालू है। आगे बताइए।' },
+  answer: { en: 'Listening. Your answer?', te: 'వింటున్నాను. మీ జవాబు?', hi: 'माइक चालू है। आपका जवाब?' },
+  hearing: { en: 'I hear you.', te: 'మీ మాట వినపడుతోంది.', hi: 'आपकी आवाज़ आ रही है।' },
+  heard: { en: 'I heard you. One moment.', te: 'విన్నాను. ఒక్క క్షణం.', hi: 'सुन लिया। एक पल।' },
+  asking: { en: 'Listen to the question.', te: 'ప్రశ్న వినండి.', hi: 'सवाल सुनिए।' },
+  nothing: { en: 'I hear nothing yet.', te: 'ఇంకా ఏమీ వినపడలేదు.', hi: 'अभी तक कुछ सुनाई नहीं दिया।' },
+  louder: {
+    en: 'Speak a little louder and closer. Or press “Type”.',
+    te: 'కొంచెం గట్టిగా, దగ్గరగా మాట్లాడండి. లేదా “టైప్” నొక్కండి.',
+    hi: 'थोड़ा ज़ोर से और पास से बोलिए। या “लिखें” दबाइए।',
+  },
+  asleep: { en: 'I stopped listening.', te: 'వినడం ఆపాను.', hi: 'सुनना रुक गया है।' },
+  wake: { en: 'Press the button and go on.', te: 'బటన్ నొక్కి కొనసాగించండి.', hi: 'बटन दबाकर आगे बढ़िए।' },
+  practice: { en: 'Practice. Tap a sentence.', te: 'ప్రాక్టీస్. ఒక వాక్యం నొక్కండి.', hi: 'अभ्यास। एक वाक्य दबाइए।' },
+  practiceAnswer: { en: 'Practice. Tap an answer.', te: 'ప్రాక్టీస్. ఒక జవాబు నొక్కండి.', hi: 'अभ्यास। एक जवाब दबाइए।' },
+  noMicrophone: { en: 'There is no microphone in practice.', te: 'ప్రాక్టీస్‌లో మైక్రోఫోన్ లేదు.', hi: 'अभ्यास में माइक्रोफ़ोन नहीं है।' },
+  again: { en: 'Try the microphone again', te: 'మైక్రోఫోన్ మళ్ళీ ప్రయత్నించండి', hi: 'माइक्रोफ़ोन फिर आज़माइए' },
+  goOnSpeaking: { en: 'Listen again', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
+  youSaid: { en: 'You said:', te: 'మీరు అన్నది:', hi: 'आपने कहा:' },
+  found: { en: 'Yes, that is on the page.', te: 'అవును, ఇది పేజీలో ఉంది.', hi: 'हाँ, यह पन्ने पर है।' },
+  notFound: { en: 'I do not find that on this page.', te: 'ఇది ఈ పేజీలో కనిపించలేదు.', hi: 'यह इस पन्ने पर नहीं मिला।' },
+} as const satisfies Record<string, Sentence>;
+
 export const NO_EARS: Record<NoEars, Sentence> = {
+  'not-allowed': { en: 'The microphone is blocked.', te: 'మైక్రోఫోన్‌కి అనుమతి లేదు.', hi: 'माइक्रोफ़ोन की अनुमति नहीं है।' },
+  'in-use': { en: 'The microphone does not answer.', te: 'మైక్రోఫోన్ పనిచేయడం లేదు.', hi: 'माइक्रोफ़ोन काम नहीं कर रहा।' },
+  'not-here': { en: 'I cannot hear you here.', te: 'ఇక్కడ మీ మాట వినపడదు.', hi: 'यहाँ आपकी आवाज़ नहीं सुनाई देती।' },
+};
+
+/** And what to do about it. Typing always works. */
+export const WAY_OUT: Record<NoEars, Sentence> = {
   'not-allowed': {
-    en: 'The microphone is off for this page. You can type instead. To speak, tap the icon beside the address and allow the microphone.',
-    te: 'ఈ పేజీకి మైక్రోఫోన్ ఆఫ్‌లో ఉంది. టైప్ చేయవచ్చు. మాట్లాడాలంటే, అడ్రస్ పక్కన ఉన్న గుర్తును నొక్కి మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.',
-    hi: 'इस पन्ने के लिए माइक्रोफ़ोन बंद है। आप लिखकर बता सकते हैं। बोलने के लिए पते के पास वाला निशान दबाकर माइक्रोफ़ोन की अनुमति दीजिए।',
+    en: 'Tap the icon beside the address, allow the microphone, then try again. Or type below.',
+    te: 'అడ్రస్ పక్కన ఉన్న గుర్తును నొక్కి మైక్రోఫోన్‌కి అనుమతి ఇచ్చి, మళ్ళీ ప్రయత్నించండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'पते के पास वाला निशान दबाकर माइक्रोफ़ोन की अनुमति दीजिए, फिर आज़माइए। या नीचे लिखिए।',
+  },
+  'in-use': {
+    en: 'Another app or a call may be using it. Close that, then try again. Or type below.',
+    te: 'ఇంకో యాప్ లేదా కాల్ దాన్ని వాడుతూ ఉండవచ్చు. అది ఆపి, మళ్ళీ ప్రయత్నించండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'शायद कोई और ऐप या कॉल इसे इस्तेमाल कर रहा है। उसे बंद करके फिर आज़माइए। या नीचे लिखिए।',
   },
   'not-here': {
-    en: 'I cannot hear you here. You can type instead, or open this page in Chrome or Safari.',
-    te: 'ఇక్కడ మీ మాట వినపడదు. టైప్ చేయవచ్చు, లేదా ఈ పేజీని Chrome లేదా Safari లో తెరవండి.',
-    hi: 'यहाँ आपकी आवाज़ नहीं सुनाई देती। आप लिखकर बता सकते हैं, या यह पन्ना Chrome या Safari में खोलिए।',
+    en: 'Open this page in Chrome or Safari. Or type below.',
+    te: 'ఈ పేజీని Chrome లేదా Safari లో తెరవండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'यह पन्ना Chrome या Safari में खोलिए। या नीचे लिखिए।',
   },
 };
 
