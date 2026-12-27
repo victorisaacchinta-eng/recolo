@@ -3,7 +3,9 @@
  *
  * Rules for writing an idea: one short fact, plain words, both wordings if
  * there are two ways to say it, and no two ideas where one follows from the
- * other. Changing an idea changes what Sarvam Prism answers, so the test list
+ * other. People say "it was thirsty" and seldom name the crow, and in Telugu
+ * and Hindi nobody is named at all. So an idea also counts for somebody who is
+ * not named, but never for somebody else. `answer` keeps the plain wording. Changing an idea changes what Sarvam Prism answers, so the test list
  * has to run for real again after every change here.
  */
 
@@ -71,34 +73,37 @@ export const PAGES: readonly Page[] = [
     passages: [
       {
         text: 'It was a hot day, and a thirsty crow had found no water since morning.',
-        idea: 'the crow was thirsty',
+        idea: 'the crow or an unnamed "he" or "it" was thirsty',
         question: {
           te: 'కథ మొదట్లో కాకికి వచ్చిన సమస్య ఏమిటి?',
           hi: 'शुरू में कौवे को क्या परेशानी थी?',
           en: 'What was the crow’s problem at the start?',
         },
+        answer: 'the crow was thirsty',
       },
       {
         text: 'At last it saw a tall pitcher beside an empty house.',
-        idea: 'the crow saw a pitcher or a pot',
+        idea: 'the crow or an unnamed "he" or "it" saw or found a pitcher or a pot',
         question: {
           te: 'ఖాళీ ఇంటి పక్కన కాకికి ఏం కనిపించింది?',
           hi: 'खाली घर के पास कौवे को क्या दिखा?',
           en: 'What did the crow see beside the empty house?',
         },
+        answer: 'the crow saw a pitcher or a pot',
       },
       {
         text: 'There was a little water at the bottom, but the crow could not reach it.',
-        idea: 'the water was too low, or the crow could not reach it',
+        idea: 'the water was too low, or the crow or an unnamed "it" could not reach the water',
         question: {
           te: 'కాకి వెంటనే నీళ్లు ఎందుకు తాగలేకపోయింది?',
           hi: 'कौवा तुरंत पानी क्यों नहीं पी सका?',
           en: 'Why could the crow not drink straight away?',
         },
+        answer: 'the water was too low, or the crow could not reach it',
       },
       {
         text: 'It pushed the pitcher with all its strength, but the pitcher was too heavy to tip over.',
-        idea: 'the crow tried to push or tip the pot over, but it was too heavy',
+        idea: 'the crow or an unnamed "he" or "it" tried to push or tip the pot over',
         question: {
           te: 'రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?',
           hi: 'कंकड़ डालने से पहले कौवे ने क्या करने की कोशिश की?',
@@ -116,12 +121,13 @@ export const PAGES: readonly Page[] = [
       },
       {
         text: 'Then the crow picked up a pebble and dropped it in, and then another, and another.',
-        idea: 'the crow dropped stones or pebbles into it',
+        idea: 'the crow or an unnamed "he" or "it" dropped stones or pebbles into it',
         question: {
           te: 'కాకి కుండలో ఏం వేసింది?',
           hi: 'कौवे ने घड़े में क्या डाला?',
           en: 'What did the crow drop into the pitcher?',
         },
+        answer: 'the crow dropped stones or pebbles into it',
       },
       {
         text: 'Slowly the water came up.',
@@ -134,12 +140,13 @@ export const PAGES: readonly Page[] = [
       },
       {
         text: 'When it reached the top, the crow drank and flew away.',
-        idea: 'the crow drank',
+        idea: 'the crow or an unnamed "he" or "it" drank, or drank water',
         question: {
           te: 'చివరికి కాకి ఏం చేయగలిగింది?',
           hi: 'आखिर में कौवा क्या कर पाया?',
           en: 'What could the crow do at last?',
         },
+        answer: 'the crow drank',
       },
     ],
   },
@@ -228,21 +235,23 @@ export const PAGES: readonly Page[] = [
     passages: [
       {
         text: 'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do:',
-        idea: 'Alice was tired or bored',
+        idea: 'Alice or an unnamed "she", but not her sister, was bored or tired of having nothing to do',
         question: {
           te: 'చేయడానికి ఏమీ లేక ఆలిస్‌కి ఎలా అనిపించింది?',
           hi: 'करने को कुछ नहीं था, तो ऐलिस को कैसा लगा?',
           en: 'How did Alice feel with nothing to do?',
         },
+        answer: 'Alice was tired or bored',
       },
       {
         text: 'once or twice she had peeped into the book her sister was reading,',
-        idea: 'her sister was reading a book',
+        idea: 'her sister was reading',
         question: {
           te: 'ఆ సమయంలో ఆలిస్ వాళ్ళ అక్క ఏం చేస్తోంది?',
           hi: 'उसकी बहन क्या कर रही थी?',
           en: 'What was her sister doing?',
         },
+        answer: 'her sister was reading a book',
       },
       {
         text: 'but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”',
@@ -255,25 +264,27 @@ export const PAGES: readonly Page[] = [
       },
       {
         text: 'So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid),',
-        idea: 'Alice felt sleepy',
+        idea: 'Alice or an unnamed "she", but not her sister, felt or got sleepy',
         question: {
           te: 'ఎండ వల్ల ఆలిస్‌కి ఏమైంది?',
           hi: 'गर्मी से ऐलिस को क्या होने लगा?',
           en: 'What did the hot day do to Alice?',
         },
+        answer: 'Alice felt sleepy',
       },
       {
         text: 'whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies,',
-        idea: 'Alice thought about flowers or a daisy chain',
+        idea: 'Alice or an unnamed "she" thought about flowers or daisies, or about making a chain of them',
         question: {
           te: 'ఆలిస్ ఏం తయారు చేద్దామని అనుకుంది?',
           hi: 'ऐलिस क्या बनाने की सोच रही थी?',
           en: 'What did Alice think of making?',
         },
+        answer: 'Alice thought about flowers or a daisy chain',
       },
       {
         text: 'when suddenly a White Rabbit with pink eyes ran close by her.',
-        idea: 'a White Rabbit ran past her',
+        idea: 'a rabbit ran or hurried past',
         question: {
           te: 'ఉన్నట్టుండి ఆలిస్ పక్క నుంచి ఎవరు పరిగెత్తారు?',
           hi: 'अचानक उसके पास से कौन भागा?',

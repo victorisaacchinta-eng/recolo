@@ -8,7 +8,8 @@ let trouble: string[];
 test.beforeEach(({ page }) => {
   trouble = [];
   page.on('pageerror', (error) => trouble.push(String(error)));
-  page.on('console', (message) => message.type() === 'error' && trouble.push(message.text()));
+  // Safari does not know this word for the keyboard and says so. It goes on without it.
+  page.on('console', (message) => message.type() === 'error' && !message.text().includes('interactive-widget') && trouble.push(message.text()));
   page.on('dialog', (dialog) => trouble.push(dialog.message()));
 });
 test.afterEach(() => expect(trouble).toEqual([]));
