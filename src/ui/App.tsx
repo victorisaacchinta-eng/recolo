@@ -7,6 +7,7 @@ import { Lamp } from './Lamp.js';
 import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
+import { hasStage, Stage } from './Stage.js';
 import { SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
 import { Words } from './Words.js';
@@ -35,6 +36,9 @@ function lampOf({ phase, page, lit }: View): number {
   return phase === 'end' && lit.length > 0 && lit.length < page.passages.length ? 0.64 : 1;
 }
 
+/** So long until the cover has fallen shut. Then the stage opens behind the page. */
+const COVER_FALLS = 720;
+
 const gently = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
 export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
@@ -54,6 +58,16 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   const side: Side = { telling, view, t, next };
   const isTelling = phase === 'telling' || phase === 'question';
 
+  // The paper theatre behind the page: ready, and then standing.
+  const [ready, setReady] = useState(false);
+  const [stands, setStands] = useState(false);
+  const wantsStage = ready && (isTelling || phase === 'end');
+  useEffect(() => {
+    if (!wantsStage) return setStands(false);
+    const later = setTimeout(() => setStands(true), COVER_FALLS);
+    return () => clearTimeout(later);
+  }, [wantsStage]);
+
   useEffect(() => {
     document.documentElement.lang = ui;
   }, [ui]);
@@ -71,7 +85,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
   }, [phase, page]);
 
   return (
-    <main className="table" data-phase={phase} data-hush={isTelling && view.busy}>
+    <main className="table" data-phase={phase} data-hush={isTelling && view.busy} data-stage={stands}>
       <div className="lamplight" aria-hidden="true" />
       <header className="name">
         <span lang="en">Recolo</span>
@@ -79,6 +93,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
         <Languages {...side} />
       </header>
       <Book phase={phase} book={book} closedAt={closedAt}>
+        {hasStage(page) && phase !== 'cover' && phase !== 'photo' && <Stage key={`stage-${page.id}`} page={page} lit={view.lit} open={stands} onReady={setReady} />}
         {phase === 'photo' && view.photo ? (
           <Photo photo={view.photo} />
         ) : (
@@ -314,7 +329,9 @@ function bringIntoSight(words: HTMLElement, lines: Element[]): void {
   const bottom = innerHeight - covered;
   const boxes = lines.map((line) => line.getBoundingClientRect());
   const down = Math.max(0, words.getBoundingClientRect().bottom + 12 - bottom, ...boxes.map((box) => box.bottom + 40 - bottom));
-  const top = Math.min(down, ...boxes.map((box) => box.top - 48));
+  // The paper theatre never leaves the screen.
+  const stage = document.querySelector('.stage canvas')?.getBoundingClientRect();
+  const top = Math.min(down, ...boxes.map((box) => box.top - 48), ...(stage?.height ? [stage.top] : []));
   if (Math.abs(top) > 2) scrollBy({ top, behavior: gently() });
 }
 
