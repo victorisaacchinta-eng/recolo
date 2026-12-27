@@ -24,10 +24,10 @@ const BLOCKS: Block[] = [
   { tag: 'paragraph', order: 5, text: 'Suddenly he flung down his brush on the floor. He bolted out of the house without even waiting to put on his coat.' },
   { tag: 'page-number', order: 6, text: '7' },
 ];
-const line = (last: number, idea: string) => ({ last, idea, te: 'మోల్ ఏం చేశాడు?', hi: 'मोल ने क्या किया?', en: 'What did the Mole do?' });
+const about1 = (idea: string) => ({ idea, te: 'మోల్ ఏం చేశాడు?', hi: 'मोल ने क्या किया?', en: 'What did the Mole do?' });
 const OUTLINE: Outline = {
   isProse: true,
-  lines: [line(1, 'the Mole was cleaning his home'), line(3, 'he used brooms or a brush'), line(4, 'he threw down his brush'), line(5, 'he ran out without his coat')],
+  lines: ['the Mole was cleaning his home', 'he used brooms', 'he used a brush', 'he threw down his brush', 'he ran out without his coat'].map(about1),
   names: ['Mole', 'మోల్'],
 };
 
@@ -302,8 +302,9 @@ describe('a page from somebody\'s own book', () => {
   test('from the photo to a line that lights up', async () => {
     let waits = 2;
     world = { ...world, sarvam: { ...hears, reading: async () => (waits-- > 0 ? undefined : BLOCKS), judge: async (_said, questions) => {
-      expect(questions.idea_2).toContain('that he threw down his brush?');
-      return { gate: 0.98, idea_2: 0.97 };
+      // A page of somebody's own book is judged beside its own words.
+      expect(questions.idea_3).toContain('supported by this line: "Suddenly he flung down his brush on the floor."?');
+      return { gate: 0.98, idea_3: 0.97 };
     } } };
     const { job } = (await start()).body;
     expect(await fetchPage(job)).toEqual({});
@@ -312,13 +313,14 @@ describe('a page from somebody\'s own book', () => {
     expect(page!.title).toBe('The Mole');
     expect(page!.passages.map((one) => one.text)).toEqual([
       'The Mole had been working very hard all the morning, spring-cleaning his little home.',
-      'First with brooms, then with dusters; then on ladders and steps and chairs, with a brush and a pail of whitewash.',
+      'First with brooms, then with dusters; then on ladders and steps and chairs,',
+      'with a brush and a pail of whitewash.',
       'Suddenly he flung down his brush on the floor.',
       'He bolted out of the house without even waiting to put on his coat.',
     ]);
     const { ticket } = await openOwn(own!);
-    const reply = await tell(world, post('tell', { ticket, own, text: 'He threw the brush down', before: '', lang: 'en', dark: [0, 1, 2, 3] }));
-    expect(((await reply.json()) as TellReply).lit).toEqual([2]);
+    const reply = await tell(world, post('tell', { ticket, own, text: 'He threw the brush down', before: '', lang: 'en', dark: [0, 1, 2, 3, 4] }));
+    expect(((await reply.json()) as TellReply).lit).toEqual([3]);
     const aloud = await sayAloud(world, post('say', { ticket, own, idea: 2, lang: 'te', shy: false }));
     expect(await aloud.text()).toBe('మోల్ ఏం చేశాడు?');
   });
@@ -347,22 +349,30 @@ describe('a page from somebody\'s own book', () => {
     expect(reply.body).toMatchObject({ verdict: 'dark', lit: [4] });
   });
 
-  test('the model gets a second try, but only one', async () => {
-    const useless: Outline = { isProse: true, lines: [], names: [] };
-    const outline = vi.fn().mockResolvedValueOnce(useless).mockResolvedValue(OUTLINE);
+  test('the model gets a second try, but only one, and without it there is still a page', async () => {
+    const gaps: Outline = { ...OUTLINE, lines: OUTLINE.lines.map((one, i) => (i === 1 ? undefined : one)) };
+    const outline = vi.fn().mockResolvedValueOnce(gaps).mockResolvedValue(OUTLINE);
     world = { ...world, sarvam: { ...hears, outline } };
-    expect((await fetchPage((await start()).body.job)).page).toBeDefined();
-    outline.mockResolvedValue(useless).mockClear();
+    const first = await fetchPage((await start()).body.job);
+    expect(first.page!.passages[1]!.question.en).toBe('What did the Mole do?');
+    outline.mockRejectedValue(new Problem('no-page')).mockClear();
     world = { ...world, sarvam: { ...hears, outline, startReading: async () => 'job-2' } };
-    expect(await fetchPage((await start()).body.job)).toEqual({ error: 'no-page' });
+    const second = await fetchPage((await start()).body.job);
     expect(outline).toHaveBeenCalledTimes(2);
+    expect(second.page!.passages.map((one) => one.text)).toEqual(first.page!.passages.map((one) => one.text));
+    expect(second.page!.passages[1]!.question.en).toBe('Do you remember what stood here?');
+  });
+
+  test('an empty purse is not hidden behind a plain page', async () => {
+    world = { ...world, sarvam: { ...hears, outline: async () => { throw new Problem('lamp-out', 'credits'); } } };
+    expect(await fetchPage((await start()).body.job)).toEqual({ error: 'lamp-out' });
   });
 
   test('a page that somebody made up or changed is refused', async () => {
     const { own } = await fetchPage((await start()).body.job);
     const { ticket } = await openOwn(own!);
     const [content, seal] = own!.split('.') as [string, string];
-    const changed = Buffer.from(Buffer.from(content, 'base64url').toString().replace('the Mole was cleaning', 'anything I want to ask')).toString('base64url');
+    const changed = Buffer.from(Buffer.from(content, 'base64url').toString().replace('The Mole had been working', 'anything I want to ask')).toString('base64url');
     for (const other of [`${changed}.${seal}`, 'x', undefined]) {
       expect((await openOwn(other as string)).error).toMatch(/again|refused/);
       const reply = await tell(world, post('tell', { ticket, own: other, text: 'a b', before: '', lang: 'en', dark: [0] }));
@@ -402,8 +412,8 @@ describe('a page from somebody\'s own book', () => {
 
   test.each<[string, Partial<Sarvam>]>([
     ['a bill', { outline: async () => ({ ...OUTLINE, isProse: false }) }],
+    ['a page in Hindi', { reading: async () => [{ tag: 'paragraph', order: 1, text: 'यह कहानी एक छोटे गाँव की है जहाँ एक बूढ़ा किसान रहता था। '.repeat(6) }] }],
     ['hardly any words', { reading: async () => BLOCKS.slice(0, 2) }],
-    ['a useless answer of the model', { outline: async () => ({ isProse: true, lines: [line(9, 'x')], names: [] }) }],
     ['a photo that cannot be read', { reading: async () => { throw new Problem('no-page'); } }],
   ])('%s: the page says kindly what it can read', async (_name, other) => {
     world = { ...world, sarvam: { ...hears, ...other } };

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { OLD_PAGE, PAGES } from '../src/shared/pages.js';
 import { ANSWERS, SENTENCES } from '../src/shared/recorded.js';
-import { FEWEST_WORDS, MOST_WORDS, pageFrom, plain, proseOf, snippetsOf } from '../src/shared/text.js';
+import { wordings } from '../src/shared/rule.js';
+import { parseOutline } from '../src/server/sarvam.js';
+import { FEWEST_WORDS, linesOf, MOST_WORDS, pageFrom, plain, proseOf, snippetsOf, type Outline } from '../src/shared/text.js';
 import { TROUBLE, type Sentence } from '../src/shared/words.js';
 import { answersFor, sentencesFor } from '../src/ui/practice.js';
 import { BAD_PHOTO, EAR, NO_EARS, SAY, WAY_OUT, youLit } from '../src/ui/speech.js';
@@ -82,35 +84,51 @@ describe('from a photo to the lines of a page', () => {
     expect(count).toBeGreaterThan(FEWEST_WORDS);
   });
 
-  const line = (last: number, idea = 'the cat sat down') => ({ last, idea, te: 'ఏమైంది?', hi: 'क्या हुआ?', en: 'What happened?' });
-  const pieces = ['a a a', 'b b b', 'c c c', 'd d d', 'e e e'];
-
-  test('the model decides where a line ends, never what stands in it', () => {
-    const page = pageFrom('', pieces, { isProse: true, names: [], lines: [line(1), line(1), line(3), line(4)] })!;
-    // A line that ends twice is left out, and what the model forgot at the end stays on the page.
-    expect(page.passages.map((one) => one.text)).toEqual(['a a a', 'b b b c c c', 'd d d e e e']);
-    expect(page.title).toBe('Your page');
+  test('short pieces go together, and there are never more than eight lines', () => {
+    const { snippets } = snippetsOf(words);
+    const lines = linesOf(snippets);
+    expect(lines.join(' ')).toBe(words);
+    expect(linesOf(['One two three.', 'Four five.', 'Six.'])).toHaveLength(3);
+    const many = linesOf(Array.from({ length: 30 }, (_, i) => `This is sentence number ${i} of the page.`));
+    expect(many).toHaveLength(8);
+    expect(Math.max(...many.map((one) => one.length))).toBeLessThan(3 * Math.min(...many.map((one) => one.length)));
   });
 
-  test('a statement is never asked as a question, because it would say the answer', () => {
-    const wrong = { ...line(2), te: 'తెర వెనుక చిన్న తలుపు ఉంది.', hi: 'पर्दे के पीछे एक छोटा दरवाज़ा था।' };
-    const page = pageFrom('', pieces, { isProse: true, names: [], lines: [line(1), wrong, line(5)] })!;
+  const said = (more: Partial<NonNullable<Outline['lines'][number]>> = {}) => ({ idea: 'the cat sat down', te: 'ఏమైంది?', hi: 'क्या हुआ?', en: 'What happened?', ...more });
+  const lines = ['a a a', 'b b b', 'c c c'];
+  const outline = (all: Outline['lines'], more: Partial<Outline> = {}): Outline => ({ isProse: true, names: [], lines: all, ...more });
+
+  test('the words of the page never come from the model, and none gets lost', () => {
+    const page = pageFrom('', lines, outline([said(), undefined, said({ idea: 'x' }), said()]))!;
+    expect(page.passages.map((one) => one.text)).toEqual(lines);
+    // Without a useful idea the line speaks for itself.
+    expect(page.passages.map((one) => one.idea)).toEqual(['the cat sat down', 'b b b', 'c c c']);
+    expect(page.title).toBe('Your page');
+    expect(pageFrom('', lines, undefined)!.passages).toHaveLength(3);
+  });
+
+  test('a statement is never asked as a question, and never one in the wrong language', () => {
+    const page = pageFrom('', lines, outline([said(), said({ te: 'తెర వెనుక చిన్న తలుపు ఉంది.', hi: 'పుస్తకంలో ఏముంది?' }), said({ en: '' })]))!;
     expect(page.passages[1]!.question).toEqual({ te: 'ఇక్కడ ఏం రాసి ఉందో గుర్తుందా?', hi: 'यहाँ क्या लिखा था, याद है?', en: 'What happened?' });
     expect(page.passages[0]!.question.te).toBe('ఏమైంది?');
+    expect(page.passages[2]!.question.en).toBe('Do you remember what stood here?');
   });
 
-  test('a short page may have only two lines, a long one not', () => {
-    const two = (last: number) => ({ isProse: true, names: [], lines: [line(2), line(last)] });
-    expect(pageFrom('', pieces, two(5))!.passages).toHaveLength(2);
-    expect(pageFrom('', [...pieces, 'f f f', 'g g g'], two(7))).toBeUndefined();
+  test('a bill is no page, and one line is none either', () => {
+    expect(pageFrom('', lines, outline([said(), said(), said()], { isProse: false }))).toBeUndefined();
+    expect(pageFrom('', ['a a a'], outline([said()]))).toBeUndefined();
   });
 
-  test('useless answers give no page', () => {
-    const base = { isProse: true, names: [] };
-    expect(pageFrom('', pieces, { ...base, isProse: false, lines: [line(1), line(3), line(5)] })).toBeUndefined();
-    expect(pageFrom('', pieces, { ...base, lines: [line(5)] })).toBeUndefined();
-    expect(pageFrom('', pieces, { ...base, lines: [line(1), line(2), line(5, 'x')] })).toBeUndefined();
-    expect(pageFrom('', pieces, { ...base, lines: [line(1), line(2), { ...line(5), te: '' }] })).toBeUndefined();
-    expect(pageFrom('', pieces, { ...base, lines: [line(1.5), line(NaN), line(-3)] })).toBeUndefined();
+  test('whatever the model writes, only the right shape gets through', () => {
+    const whole = JSON.stringify({ isProse: true, line_1: said(), line_2: { ...said(), en: 7 }, line_3: said(), names: ['Meena', 3] });
+    expect(parseOutline(whole, 3)).toEqual({ isProse: true, names: ['Meena'], lines: [said(), undefined, said()] });
+    // It stopped in the middle of the third line: the first two are good.
+    const stopped = JSON.stringify({ isProse: true, line_1: said(), line_2: said(), line_3: said() }).slice(0, -30);
+    expect(parseOutline(stopped, 3)).toEqual({ isProse: true, names: [], lines: [said(), said(), undefined] });
+    for (const useless of ['no', '{"isProse":"yes"}', '[]', '', null]) expect(parseOutline(useless, 3)).toBeUndefined();
+  });
+
+  test('a quotation mark in the book cannot end the line that is judged', () => {
+    expect(wordings.line('“Off!” she said. "Now?"')).toContain(`by this line: "'Off!' she said. 'Now?'"?`);
   });
 });

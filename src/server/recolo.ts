@@ -1,7 +1,7 @@
 import type { Mode, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../shared/api.js';
 import { LANGS, pageById, type Lang, type Page } from '../shared/pages.js';
 import { isTooShort } from '../shared/rule.js';
-import { FEWEST_WORDS, langOf, pageFrom, proseOf, snippetsOf } from '../shared/text.js';
+import { FEWEST_WORDS, isLatin, langOf, linesOf, pageFrom, proseOf, snippetsOf, type Outline } from '../shared/text.js';
 import type { Trouble } from '../shared/words.js';
 import { secondsOfWav } from '../shared/wav.js';
 import { health, raiseAlarm } from './alarm.js';
@@ -176,19 +176,24 @@ export function read(world: World, request: Request): Promise<Response> {
   });
 }
 
-/** The model sometimes gives lines that do not fit. Then it gets one more try. */
-async function outlined(sarvam: Sarvam, title: string, snippets: string[]): Promise<Page> {
-  for (let left = 1; ; left--) {
+/** The model gets one more try. If it cannot help today, the page asks in a plainer way, but there is a page. */
+async function outlined(sarvam: Sarvam, title: string, lines: string[]): Promise<Page> {
+  let outline: Outline | undefined;
+  for (let left = 2; left > 0; left--) {
     try {
-      const outline = await sarvam.outline(snippets);
-      const page = pageFrom(title, snippets, outline);
-      if (page) return page;
-      if (!outline.isProse || left === 0) throw new Problem('no-page');
+      const next = await sarvam.outline(lines);
+      outline ??= next;
+      if (!next.isProse || next.lines.every(Boolean)) {
+        outline = next;
+        break;
+      }
     } catch (error) {
-      const again = error instanceof Problem && (error.trouble === 'slow' || error.trouble === 'no-page');
-      if (!again || left === 0) throw error;
+      if (!(error instanceof Problem) || error.alarm) throw error;
     }
   }
+  const page = pageFrom(title, lines, outline);
+  if (!page) throw new Problem('no-page');
+  return page;
 }
 
 /** POST /api/page: is the photo read? If it is, the lines and questions are made and the page is sealed. */
@@ -216,9 +221,9 @@ export function ownPage(world: World, request: Request): Promise<Response> {
     await atMost('made', 3);
 
     const { title, text } = proseOf(blocks);
-    if (text.split(' ').length < FEWEST_WORDS) throw new Problem('no-page');
+    if (text.split(' ').length < FEWEST_WORDS || !isLatin(text)) throw new Problem('no-page');
     const { snippets, shortened } = snippetsOf(text);
-    const page = await outlined(world.sarvam!, title, snippets);
+    const page = await outlined(world.sarvam!, title, linesOf(snippets));
     const own = seal(secret, 'own', { page, until: world.now() + GUEST_HOURS * HOUR } satisfies OwnPage);
     return send({ page, own, shortened } satisfies PageReply);
   });

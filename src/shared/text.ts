@@ -77,56 +77,75 @@ function breathe(sentence: string): string[] {
   return parts;
 }
 
-/** What Sarvam 105B gives back: where every line ends, what it says, and how to ask for it. */
+const MOST_LINES = 8;
+/** A line with fewer words than this seldom says anything that one could retell. */
+const SHORT_LINE = 7;
+
+/** Neighbouring pieces become the lines of the page: at most eight, no very short ones, and whole sentences if possible. */
+export function linesOf(snippets: readonly string[]): string[] {
+  const lines = [...snippets];
+  for (;;) {
+    const counts = lines.map(wordsIn);
+    const short = lines.length > 4 ? counts.findIndex((count) => count < SHORT_LINE && count === Math.min(...counts)) : -1;
+    if (lines.length <= MOST_LINES && short < 0) return lines;
+    // Every pair of neighbours, or only the two that a very short line is in.
+    const costs = lines.slice(1).map((_, i) =>
+      short >= 0 && i !== short && i + 1 !== short ? Infinity : counts[i]! + counts[i + 1]! + (/[.!?]["'”’)\]]*$/.test(lines[i]!) ? 8 : 0),
+    );
+    const at = costs.indexOf(Math.min(...costs));
+    lines.splice(at, 2, `${lines[at]} ${lines[at + 1]}`);
+  }
+}
+
+/** Only English books for now. A model says so too, but not every time. */
+export function isLatin(text: string): boolean {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  return letters.filter((one) => /\p{Script=Latin}/u.test(one)).length > letters.length * 0.8;
+}
+
+/** What Sarvam 105B gives back for every line: what it says, and how to ask for it. Undefined if it forgot one. */
 export interface Outline {
   isProse: boolean;
-  lines: { last: number; idea: string; te: string; hi: string; en: string }[];
+  lines: ({ idea: string; te: string; hi: string; en: string } | undefined)[];
   names: string[];
 }
 
 /**
- * For a question that is none. The model sometimes writes the answer itself,
- * mostly in Telugu and Hindi. The line in question glows while this is asked.
+ * For a question that is none, that is missing or in the wrong language. The
+ * model sometimes writes the answer itself. The line in question glows while
+ * this is asked.
  */
 const WHAT_WAS_HERE: Record<Lang, string> = {
   te: 'ఇక్కడ ఏం రాసి ఉందో గుర్తుందా?',
   hi: 'यहाँ क्या लिखा था, याद है?',
   en: 'Do you remember what stood here?',
 };
+const LETTERS: Record<Lang, RegExp> = { te: /[\u0c00-\u0c7f]/, hi: /[\u0900-\u097f]/, en: /[a-z]/i };
 
 /** Two lines are little, but better than no page for somebody who took a photo of a short one. */
-const leastLines = (pieces: number) => (pieces <= 6 ? 2 : 3);
-const MOST_LINES = 8;
+const FEWEST_LINES = 2;
 
 /**
- * The words of the page always come from the photo, never from the model. The
- * model only says after which piece a line ends. Everything it says is checked
- * here, and if something is missing there is no page.
+ * The words and the lines of the page always come from the photo, never from
+ * the model. The model only says how to ask for a line, and everything it says
+ * is checked here. Without the model there is still a page.
  */
-export function pageFrom(title: string, snippets: readonly string[], outline: Outline): Page | undefined {
-  if (!outline.isProse) return undefined;
-  const passages: Passage[] = [];
-  let from = 0;
-  for (const line of outline.lines.slice(0, MOST_LINES)) {
-    const last = Math.min(line.last, snippets.length);
-    const idea = plain(line.idea).replace(/[.?!]+$/, '');
-    const question = { te: plain(line.te), hi: plain(line.hi), en: plain(line.en) } satisfies Record<Lang, string>;
-    if (!Number.isInteger(last) || last <= from) continue;
-    if (wordsIn(idea) < 2 || idea.length > 160) return undefined;
-    if (Object.values(question).some((one) => one.length < 4 || one.length > 200)) return undefined;
-    for (const lang of ['te', 'hi', 'en'] as const) if (!question[lang].endsWith('?')) question[lang] = WHAT_WAS_HERE[lang];
-    passages.push({ text: snippets.slice(from, last).join(' '), idea, question });
-    from = last;
-  }
-  const end = passages.at(-1);
-  if (!end || passages.length < leastLines(snippets.length)) return undefined;
-  // Nothing of the page may get lost at the end.
-  if (from < snippets.length) end.text = [end.text, ...snippets.slice(from)].join(' ');
+export function pageFrom(title: string, lines: readonly string[], outline: Outline | undefined): Page | undefined {
+  if (outline?.isProse === false || lines.length < FEWEST_LINES) return undefined;
+  const passages = lines.map((text, line): Passage => {
+    const said = outline?.lines[line];
+    const idea = plain(said?.idea ?? '').replace(/[.?!]+$/, '');
+    const ask = (lang: Lang) => {
+      const question = plain(said?.[lang] ?? '');
+      return question.length >= 4 && question.length <= 200 && question.endsWith('?') && LETTERS[lang].test(question) ? question : WHAT_WAS_HERE[lang];
+    };
+    return { text, idea: wordsIn(idea) >= 2 && idea.length <= 160 ? idea : text, question: { te: ask('te'), hi: ask('hi'), en: ask('en') } };
+  });
   return {
     id: 'own',
     title: title || 'Your page',
     credit: 'From your book',
     passages,
-    keyterms: outline.names.map(plain).filter((name) => name && name.length <= 40).slice(0, 30),
+    keyterms: (outline?.names ?? []).map(plain).filter((name) => name && name.length <= 40).slice(0, 30),
   };
 }

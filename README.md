@@ -32,7 +32,7 @@ The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 ## What we use from Sarvam
 
 - **Document AI** reads the photo of a page from your own book.
-- **Sarvam 105B** finds the lines in it, says what each line is about and writes the questions. It never writes the words of the page, they always come from the photo.
+- **Sarvam 105B** says what each line of it is about and writes the questions in three languages. It never writes the words of the page, they always come from the photo.
 - **Saaras** hears you. You do not have to say which language you speak, and you can mix them.
 - **Prism** judges every sentence.
 - **Bulbul** asks the questions aloud.

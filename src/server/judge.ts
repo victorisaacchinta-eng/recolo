@@ -10,7 +10,10 @@ export interface Judged {
 /** One call to Prism with the gate and all dark lines together. */
 async function score(prism: Pick<Sarvam, 'judge'>, page: Page, said: string, dark: readonly number[]): Promise<Scores> {
   const questions: Record<string, string> = { gate: wordings.gate };
-  for (const idea of dark) questions[`idea_${idea}`] = wordings.idea(page.passages[idea]!.idea);
+  for (const idea of dark) {
+    const { idea: fact, text } = page.passages[idea]!;
+    questions[`idea_${idea}`] = page.id === 'own' ? wordings.line(text) : wordings.idea(fact);
+  }
   const numbers = await prism.judge(said, questions);
   return {
     gate: numbers.gate ?? 0,
