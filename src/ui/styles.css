@@ -421,7 +421,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .ear[data-state='hearing'] .mic { outline: 5px solid color-mix(in srgb, var(--flare) 34%, transparent); }
 .state { font-weight: 600; font-size: 1.375rem; line-height: 1.25; color: var(--bright); }
 .level { display: block; width: 100%; max-width: 19rem; height: 1.6rem; margin-top: 0.15rem; color: var(--flare); outline: 0 none #7d6548; }
-.more { line-height: 1.4; color: var(--bright); }
+.advice { line-height: 1.4; color: var(--bright); }
 .below { display: flex; flex-direction: column; gap: 0.5rem; }
 .below:empty { display: none; }
 /* The browser usually says yes at once. Then nobody has to read this first. */
@@ -541,7 +541,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   .below .asks { font-size: 1.25rem; line-height: 1.3; }
   .now .actions { margin-top: 0; gap: 0.5rem 1.4rem; }
   .now .tail, .notes { display: none; }
-  .more, .said, .hint { font-size: 1rem; line-height: 1.35; }
+  .advice, .said, .hint { font-size: 1rem; line-height: 1.35; }
   /* Room for three rows, so the page does not jump when words come and go. */
   .now .below { display: flex; min-height: 4.05rem; gap: 0.3rem; }
   .main { padding: 0.75rem 1.1rem 0.6rem; font-size: 1.0625rem; }

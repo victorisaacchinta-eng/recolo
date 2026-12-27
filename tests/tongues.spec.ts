@@ -14,7 +14,10 @@ test('somebody chooses Tamil, is told that nobody checked it yet, and is asked i
   await page.getByRole('button', { name: 'Close the book' }).click();
   await page.getByRole('button', { name: 'Ask me' }).click();
   await expect(page.locator('.asks')).toHaveText('காகம் எதைப் பார்த்தது?');
-  await expect(page.locator('.asks p')).toHaveAttribute('lang', 'ta');
+  await expect(page.locator('.asks')).toHaveAttribute('lang', 'ta');
+  // On a small phone the languages come back when the lamp is on again.
+  await page.getByRole('button', { name: SAY.forgot.en }).click();
+  await page.getByRole('button', { name: SAY.done.en }).click();
   // Whoever goes back to English gets everything in English again.
   await page.getByRole('radio', { name: 'English' }).check();
   await expect(page.locator('.more')).toContainText(SAY.moreLanguages.en);

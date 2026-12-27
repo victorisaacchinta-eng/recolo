@@ -48,7 +48,7 @@ const IS_ON: readonly EarState[] = ['ready', 'hearing', 'heard', 'asking', 'noth
 /** What to do now, in smaller letters under it. */
 export function More({ view, t }: { view: View; t(sentence: Sentence): string }) {
   const more = wordsOf(earOf(view), view)?.more;
-  return more ? <p className="more">{t(more)}</p> : null;
+  return more ? <p className="advice">{t(more)}</p> : null;
 }
 
 /** Is it listening? One place, always in sight, and nobody has to guess. */
