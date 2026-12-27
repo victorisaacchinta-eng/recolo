@@ -5,21 +5,22 @@ import type { PhotoProblem } from './look.js';
 
 /** Everything the page says when all is well. It speaks the language that was chosen. */
 export const SAY = {
-  promise: {
-    en: 'Every line you remember lights up.',
-    te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది.',
-    hi: 'जो याद रहेगा, वह रोशन हो जाएगा।',
+  /** First what to do, then what happens. The other way round nobody new could tell what this is. */
+  todo: {
+    en: 'Read\u00a0a\u00a0page. Close\u00a0it. Say\u00a0what\u00a0you\u00a0remember.',
+    te: 'పేజీ చదవండి. మూయండి. గుర్తున్నది చెప్పండి.',
+    hi: 'पन्ना पढ़िए। बंद कीजिए। जो याद है, बोलिए।',
   },
-  how: {
-    en: 'Read a page, close the book, and tell it back in Telugu, Hindi or English.',
-    te: 'పేజీ చదవండి, పుస్తకం మూయండి, తెలుగులో మీ మాటల్లో చెప్పండి.',
-    hi: 'पन्ना पढ़िए, किताब बंद कीजिए और हिन्दी में अपने शब्दों में सुनाइए।',
+  promise: {
+    en: 'Every line you remember lights\u00a0up. Speak Telugu, Hindi or English.',
+    te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది. తెలుగులో మాట్లాడండి.',
+    hi: 'जो याद रहेगा, वह रोशन हो जाएगा। हिन्दी में बोलिए।',
   },
   open: { en: 'Open the book', te: 'పుస్తకం తెరవండి', hi: 'किताब खोलिए' },
   intro: {
-    en: 'Read it, close it, and tell it back in Telugu, Hindi or English.',
-    te: 'చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
-    hi: 'पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
+    en: 'Read this page. Then close the book and say what you remember.',
+    te: 'ఈ పేజీ చదవండి. తర్వాత పుస్తకం మూసి, గుర్తున్నది చెప్పండి.',
+    hi: 'यह पन्ना पढ़िए। फिर किताब बंद करके, जो याद है, बोलिए।',
   },
   yourPage: {
     en: 'This is your page. Read it, close it, and tell it back in Telugu, Hindi or English.',

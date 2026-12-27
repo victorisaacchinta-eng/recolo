@@ -269,9 +269,9 @@ function Start(side: Side) {
     <>
       <div className="above start">
         <h1 key={view.ui}>
-          <Words after={420}>{t(SAY.promise)}</Words>
+          <Words after={420}>{t(SAY.todo)}</Words>
         </h1>
-        <p>{t(SAY.how)}</p>
+        <p>{t(SAY.promise)}</p>
       </div>
       <div className="handy">
         <button type="button" className="main" onClick={next}>

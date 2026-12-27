@@ -457,7 +457,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .table[data-phase='cover'] .sheet { position: absolute; inset: 0; min-height: 0; padding: 0; overflow: hidden; visibility: hidden; }
 .table[data-phase='cover'] .cover { transform: translateZ(1px); }
 .table[data-phase='cover'] .margin { grid-row: 2; align-self: center; padding-bottom: 3rem; }
-.start h1 { font: 400 clamp(3rem, 5.1vw, 4.75rem) / 1.04 var(--book); letter-spacing: -0.022em; text-wrap: balance; }
+.start h1 { font: 400 clamp(2.8rem, 4.7vw, 4.4rem) / 1.06 var(--book); letter-spacing: -0.022em; text-wrap: balance; }
 .start p { text-wrap: balance; max-width: 30rem; margin-top: 1.5rem; font-size: 1.25rem; line-height: 1.45; color: var(--bright); }
 :is(:lang(te), :lang(hi)) .start h1 { font-family: var(--voice); font-size: clamp(2.6rem, 4.2vw, 3.9rem); line-height: 1.24; letter-spacing: 0; }
 .table[data-phase='cover'] .small { max-width: 34rem; }
@@ -501,7 +501,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   .table[data-phase='cover'] { padding-bottom: 0; }
   .table[data-phase='cover'] .margin { display: contents; }
   .start { margin: 3.7rem 0 0; text-align: center; }
-  .start h1 { font-size: clamp(1.9rem, 9.6vw, 3.4rem); line-height: 1.06; }
+  .start h1 { font-size: clamp(1.6rem, 8.2vw, 3.2rem); line-height: 1.12; }
   :is(:lang(te), :lang(hi)) .start h1 { font-size: clamp(1.6rem, 8vw, 2.9rem); line-height: 1.28; }
   .start p { margin: 0.8rem auto 0; max-width: 22rem; font-size: 1.0625rem; line-height: 1.4; }
   .table[data-phase='cover'] .book { align-self: center; width: auto; height: clamp(12rem, 100svh - 25.5rem, 27rem); margin: 1.5rem 0 2.4rem; }

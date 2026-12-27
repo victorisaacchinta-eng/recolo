@@ -134,7 +134,7 @@ test('without motion nothing turns, and everything is still there', async ({ bro
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.start h1')).toHaveText(SAY.promise.en);
+  await expect(page.locator('.start h1')).toHaveText(SAY.todo.en);
   await page.locator('.handy .main').click();
   await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
   await page.locator('.handy .main').click();
@@ -297,7 +297,7 @@ test('a phone in Telugu opens in Telugu, and the English page is one press away'
   const context = await browser.newContext({ locale: 'te-IN', viewport: { width: 360, height: 740 } });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.start h1')).toHaveText(SAY.promise.te);
+  await expect(page.locator('.start h1')).toHaveText(SAY.todo.te);
   await page.getByRole('button', { name: SAY.open.te }).click();
   await expect(page.getByRole('heading', { name: 'కాకి, కుండ' })).toBeVisible();
   const other = page.getByRole('button', { name: SAY.readEnglish.te });
