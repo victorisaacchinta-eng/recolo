@@ -102,6 +102,36 @@ test('every offered sentence of practice mode works, in every language and on ev
   }
 });
 
+for (const [width, height] of [[320, 500], [360, 560], [393, 680], [820, 1100]] as const) {
+  test(`${width} by ${height}: a tap anywhere on the closed book opens it`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    const page = await context.newPage();
+    // The middle, the lion, near the corners, and the edge of the pages: people do not aim at a button here.
+    for (const [x, y] of [[0.5, 0.5], [0.14, 0.12], [0.82, 0.1], [0.14, 0.8], [0.97, 0.5]] as const) {
+      await page.goto('/');
+      const book = (await page.locator('.book').boundingBox())!;
+      await page.touchscreen.tap(book.x + book.width * x, book.y + book.height * y);
+      await expect(page.locator('.table')).toHaveAttribute('data-phase', 'reading');
+      await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
+    }
+    await context.close();
+  });
+}
+
+test('the closed book opens with the keyboard as well', async ({ page }) => {
+  for (const key of ['Enter', 'Space']) {
+    await page.goto('/');
+    const book = page.getByRole('button', { name: SAY.closedBook.en });
+    for (let i = 0; i < 8 && !(await book.evaluate((one) => one === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(book).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.locator('.table')).toHaveAttribute('data-phase', 'reading');
+    await expect(page.locator('.margin h1')).toBeFocused();
+    // Open, it is a page to read and not a button any more.
+    await expect(book).toHaveCount(0);
+  }
+});
+
 test('the closed book opens where it stood, and the lamp is a switch too', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cloth')).toBeVisible();

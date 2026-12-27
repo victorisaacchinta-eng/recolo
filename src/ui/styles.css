@@ -453,7 +453,12 @@ button:disabled { cursor: default; opacity: 0.55; }
   height: clamp(15rem, min(100svh - 14.5rem, 34vw), 36rem);
   aspect-ratio: 700 / 1118;
 }
-.table[data-phase='cover'] .volume { height: 100%; transform: rotateY(-20deg); }
+.table[data-phase='cover'] .volume { height: 100%; transform: rotateY(-20deg); transition: transform 260ms var(--ease-out); }
+/* The book itself can be pressed. It turns towards the finger, so everybody feels that it is one. */
+.touch { position: absolute; inset: -0.5rem -1rem -0.5rem -0.5rem; z-index: 2; -webkit-tap-highlight-color: transparent; }
+.touch:active { transform: none; }
+@media (hover: hover) { .table[data-phase='cover'] .book:has(.touch:hover) .volume { transform: rotateY(-14deg); } }
+.table[data-phase='cover'] .book:has(.touch:active) .volume { transform: rotateY(-8deg); transition-duration: 120ms; }
 .table[data-phase='cover'] .sheet { position: absolute; inset: 0; min-height: 0; padding: 0; overflow: hidden; visibility: hidden; }
 .table[data-phase='cover'] .cover { transform: translateZ(1px); }
 .table[data-phase='cover'] .margin { grid-row: 2; align-self: center; padding-bottom: 3rem; }

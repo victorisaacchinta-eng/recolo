@@ -142,7 +142,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
         {view.mode === 'practice' && <span className="practice">{t(SAY.practice)}</span>}
         <Languages {...side} />
       </header>
-      <Book phase={phase} book={book} closedAt={closedAt}>
+      <Book phase={phase} press={phase === 'cover' ? next : undefined} name={t(SAY.closedBook)} book={book} closedAt={closedAt}>
         {hasStage(page) && phase !== 'cover' && phase !== 'photo' && (
           <Stage
             key={`stage-${page.id}`}

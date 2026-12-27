@@ -17,6 +17,7 @@ export const SAY = {
     hi: 'जो याद रहेगा, वह रोशन हो जाएगा। हिन्दी में बोलिए।',
   },
   open: { en: 'Open the book', te: 'పుస్తకం తెరవండి', hi: 'किताब खोलिए' },
+  closedBook: { en: 'The red book. Press it, and it opens.', te: 'ఎర్ర పుస్తకం. నొక్కితే తెరుచుకుంటుంది.', hi: 'लाल किताब। दबाइए, तो खुल जाएगी।' },
   intro: {
     en: 'Read this page. Then close the book and say what you remember.',
     te: 'ఈ పేజీ చదవండి. తర్వాత పుస్తకం మూసి, గుర్తున్నది చెప్పండి.',
