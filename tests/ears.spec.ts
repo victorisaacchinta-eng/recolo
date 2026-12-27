@@ -51,7 +51,7 @@ test('speaks for a while, is asked, answers, and the lamp comes on', async ({ pa
   await page.getByRole('button', { name: SAY.close[lang] }).click();
   await expect(page.locator('.listening')).toBeVisible();
   await expect(page.locator('[data-light=lit]')).toHaveCount(6, { timeout: 30_000 });
-  await expect(page.getByText('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేసింది?')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(SAY.whole[lang])).toBeVisible({ timeout: 20_000 });
   expect(pieces).toHaveLength(HEARD.length);
 });

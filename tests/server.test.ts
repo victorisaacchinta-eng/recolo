@@ -433,7 +433,7 @@ describe('questions read aloud', () => {
   test('only for us, only our own questions, only our voices', async () => {
     await store.run('SET', `recolo:link:${link}`, 'us');
     const ours = (await close('crow', {}, link)).body.ticket;
-    expect(await (await ask(ours)).text()).toBe('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేసింది?');
+    expect(await (await ask(ours)).text()).toBe('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?');
     expect(await (await ask(ours, { shy: true })).text()).toBe('కాకి మొదట ఏం ప్రయత్నించింది?');
     expect(Number(await store.run('GET', 'recolo:all:us'))).toBeGreaterThan(100_000);
     for (const more of [{ text: 'anything' }, { speaker: 'other' }, { idea: 0, shy: true }, { idea: 9 }]) {

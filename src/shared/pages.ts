@@ -73,8 +73,8 @@ export const PAGES: readonly Page[] = [
         text: 'It was a hot day, and a thirsty crow had found no water since morning.',
         idea: 'the crow was thirsty',
         question: {
-          te: 'మొదట్లో కాకికి ఏమైంది?',
-          hi: 'शुरू में कौवे को क्या हुआ था?',
+          te: 'కథ మొదట్లో కాకికి వచ్చిన సమస్య ఏమిటి?',
+          hi: 'शुरू में कौवे को क्या परेशानी थी?',
           en: 'What was the crow’s problem at the start?',
         },
       },
@@ -84,7 +84,7 @@ export const PAGES: readonly Page[] = [
         question: {
           te: 'ఖాళీ ఇంటి పక్కన కాకికి ఏం కనిపించింది?',
           hi: 'खाली घर के पास कौवे को क्या दिखा?',
-          en: 'What did the crow find beside the empty house?',
+          en: 'What did the crow see beside the empty house?',
         },
       },
       {
@@ -100,8 +100,8 @@ export const PAGES: readonly Page[] = [
         text: 'It pushed the pitcher with all its strength, but the pitcher was too heavy to tip over.',
         idea: 'the crow tried to push or tip the pot over, but it was too heavy',
         question: {
-          te: 'రాళ్లు వేయడానికి ముందు, కాకి ఏం చేసింది?',
-          hi: 'कंकड़ डालने से पहले कौवे ने क्या किया?',
+          te: 'రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?',
+          hi: 'कंकड़ डालने से पहले कौवे ने क्या करने की कोशिश की?',
           en: 'What did the crow try first, before the stones?',
         },
         answer: 'the crow tried to push or tip the pot over',
@@ -188,7 +188,7 @@ export const PAGES: readonly Page[] = [
         question: {
           te: 'ఉరుము శబ్దం ఎలా వస్తుంది?',
           hi: 'गरज की आवाज़ कैसे बनती है?',
-          en: 'Where does the sound of thunder come from?',
+          en: 'How is the sound of thunder made?',
         },
       },
       {
@@ -239,7 +239,7 @@ export const PAGES: readonly Page[] = [
         text: 'once or twice she had peeped into the book her sister was reading,',
         idea: 'her sister was reading a book',
         question: {
-          te: 'వాళ్ళ అక్క ఏం చేస్తోంది?',
+          te: 'ఆ సమయంలో ఆలిస్ వాళ్ళ అక్క ఏం చేస్తోంది?',
           hi: 'उसकी बहन क्या कर रही थी?',
           en: 'What was her sister doing?',
         },
@@ -275,7 +275,7 @@ export const PAGES: readonly Page[] = [
         text: 'when suddenly a White Rabbit with pink eyes ran close by her.',
         idea: 'a White Rabbit ran past her',
         question: {
-          te: 'అకస్మాత్తుగా తన పక్క నుంచి ఎవరు పరిగెత్తారు?',
+          te: 'ఉన్నట్టుండి ఆలిస్ పక్క నుంచి ఎవరు పరిగెత్తారు?',
           hi: 'अचानक उसके पास से कौन भागा?',
           en: 'Who ran past her suddenly?',
         },
