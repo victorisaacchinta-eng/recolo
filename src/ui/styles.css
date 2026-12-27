@@ -386,6 +386,12 @@ button:disabled { cursor: default; opacity: 0.55; }
 .languages span { display: block; padding: 0.35rem 0 0.25rem; border-bottom: 2px solid transparent; }
 .languages input:checked + span { color: var(--bright); border-color: var(--bright); }
 .languages input:focus-visible + span { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
+.languages .more select { position: absolute; inset: 0; width: 100%; font: 400 1rem var(--voice); opacity: 0; cursor: pointer; }
+/* The list opens in the colours of the system or in ours, but never light on light. */
+.languages .more :is(option, optgroup) { color: var(--bright); background: #1b1209; }
+.languages .more[data-chosen='true'] span { color: var(--bright); border-color: var(--bright); }
+.languages .more:has(select:focus-visible) span { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
+.spoken { margin-top: 1rem; font-size: 0.9375rem; line-height: 1.45; }
 .read-here { align-self: start; margin-top: 1.2rem; }
 .others { margin-top: 2.2rem; }
 .others li { margin-top: 0.15rem; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import type { Theatre } from '../theatre/theatre.js';
 import { LANGS, PAGES, type Lang, type Page } from '../shared/pages.js';
+import { MORE, MORE_TONGUES, type MoreTongue } from '../shared/tongues.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
 import { Book, placeOf, type Place } from './Book.js';
 import type { LineLight } from './darkness.js';
@@ -213,6 +214,24 @@ function Languages({ telling, view, t }: Side) {
           <span lang={lang}>{NAMES[lang]}</span>
         </label>
       ))}
+      {/* Practice only knows sentences in the three languages of the page. */}
+      {view.mode !== 'practice' && (
+        <label className="more" data-chosen={view.tongue !== undefined}>
+          <span aria-hidden="true">{view.tongue ? <bdi lang={view.tongue}>{MORE[view.tongue]}</bdi> : t(SAY.moreLanguages)}</span>
+          <select aria-label={t(SAY.moreLanguages)} value={view.tongue ?? ''} onChange={(event) => telling.chooseTongue(event.target.value as MoreTongue)}>
+            <option value="" disabled hidden>
+              {t(SAY.moreLanguages)}
+            </option>
+            <optgroup label={t(SAY.notCheckedYet)}>
+              {MORE_TONGUES.map((tongue) => (
+                <option key={tongue} value={tongue} lang={tongue}>
+                  {MORE[tongue]}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
+      )}
     </fieldset>
   );
 }
@@ -293,6 +312,11 @@ function Reading(side: Side) {
     <>
       <h1 className="above" tabIndex={-1}>{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
       <Hint {...side} />
+      {view.tongue && (
+        <p className="spoken">
+          You chose <bdi lang={view.tongue}>{MORE[view.tongue]}</bdi>. It is not yet checked by a native speaker, so it may miss a line.
+        </p>
+      )}
       {closed && (
         <p className="hint" role="alert">
           {t(TROUBLE[closed === 'slow' || closed === 'busy' ? 'broken' : closed])}

@@ -17,6 +17,7 @@ export const world: World = {
   now: Date.now,
   sarvam: {
     say: async () => new Uint8Array(),
+    translate: async (_text, language) => (language === 'ta-IN' ? 'காகம் எதைப் பார்த்தது?' : 'What?'),
     hear: async () => ({ words: HEARD[place++ % HEARD.length]!, language: 'te-IN' }),
     startReading: async () => 'job-1',
     reading: async () => undefined,

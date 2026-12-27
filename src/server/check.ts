@@ -1,5 +1,6 @@
 import { LANGS, pageById, type Lang } from '../shared/pages.js';
 import { tidy } from '../shared/rule.js';
+import { MORE_TONGUES, TONGUES, tongueOf, type MoreTongue, type Tongue } from '../shared/tongues.js';
 import { JOBS, Problem, type Job } from './problem.js';
 
 /** The server takes only the fields it knows. Everything else is refused. */
@@ -84,8 +85,11 @@ export const field = {
   sealed(value: unknown): string {
     return typeof value === 'string' && value.length > 0 && value.length <= 24 * 1024 ? value : refuse();
   },
-  langOrAny(value: unknown): Lang | 'any' {
-    return value === 'any' ? 'any' : field.lang(value);
+  tongueOrAny(value: unknown): Tongue | 'any' {
+    return value === 'any' || TONGUES.includes(value as Tongue) ? (value as Tongue | 'any') : refuse();
+  },
+  moreTongue(value: unknown): MoreTongue {
+    return MORE_TONGUES.includes(value as MoreTongue) ? (value as MoreTongue) : refuse();
   },
   /** Looks at the first bytes, not at the name of the file. */
   photo(bytes: Uint8Array): 'image/jpeg' | 'image/png' {
@@ -102,6 +106,14 @@ export const field = {
   words(value: unknown): string {
     if (typeof value !== 'string' || value.length > MAX_WORDS) return refuse();
     return tidy(value.replace(/\p{Cc}/gu, ' ')) || refuse();
+  },
+  /** What a translation has to look like: short, a question, and in the letters of its language. */
+  question(value: string, lang: MoreTongue): string {
+    const text = tidy(value.replace(/\p{Cc}/gu, ' '));
+    const letters = tongueOf(text);
+    const right = letters === lang || (lang === 'mr' && letters === 'hi');
+    if (!right || text.length > 240 || !text.endsWith('?')) throw new Problem('broken', 'sarvam');
+    return text;
   },
   before(value: unknown): string {
     if (typeof value !== 'string' || value.length > MAX_BEFORE) return refuse();

@@ -15,11 +15,6 @@ const FURNITURE = /header|footer|footnote|page.?number|folio|caption|image|photo
 export const MOST_WORDS = 250;
 export const FEWEST_WORDS = 40;
 
-/** Telugu and Hindi show in the letters. Latin letters could be English or Telugu typed on an English keyboard. */
-export function langOf(text: string): 'te' | 'hi' | undefined {
-  return /[\u0c00-\u0c7f]/.test(text) ? 'te' : /[\u0900-\u097f]/.test(text) ? 'hi' : undefined;
-}
-
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 /** Only the running text of the page, without page numbers, pictures and headlines above it. */

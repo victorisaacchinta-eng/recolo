@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../src/shared/api.js';
+import type { AskReply, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../src/shared/api.js';
 import type { Block, Outline } from '../src/shared/text.js';
 import { RATE, toWav } from '../src/shared/wav.js';
 import { CounterDown, counterFrom, type Counter } from '../src/server/counter.js';
-import { crash, openBook, ownPage, pulse, read, say as sayAloud, state, tell, VOICES, type World } from '../src/server/recolo.js';
+import { ask as askIn, crash, openBook, ownPage, pulse, read, say as sayAloud, state, tell, VOICES, type World } from '../src/server/recolo.js';
 import { Problem } from '../src/server/problem.js';
 import { sarvam, type Sarvam } from '../src/server/sarvam.js';
 import { redis } from './redis.js';
@@ -38,6 +38,7 @@ const hears: Sarvam = {
   outline: async () => OUTLINE,
   judge: async (_state, questions) => Object.fromEntries(Object.keys(questions).map((name) => [name, name === 'idea_6' || name === 'gate' ? 0.97 : 0.03])),
   say: async (text) => new TextEncoder().encode(text),
+  translate: async () => 'காகம் எதைப் பார்த்தது?',
 };
 
 let world: World;
@@ -450,6 +451,49 @@ describe('questions read aloud', () => {
       expect((await ask(ours, more)).status, JSON.stringify(more)).toBe(400);
     }
     expect((await ask((await close()).body.ticket)).status).toBe(400);
+  });
+});
+
+describe('questions in a language that the page does not speak', () => {
+  const ask = async (ticket: string, more = {}) => {
+    const reply = await askIn(world, post('ask', { ticket, idea: 1, lang: 'ta', shy: false, ...more }));
+    return { status: reply.status, body: (await reply.json()) as AskReply & { error?: string } };
+  };
+
+  test('Sarvam Translate is asked once, then the question of our own page is kept', async () => {
+    const translate = vi.fn(hears.translate);
+    world.sarvam = { ...hears, translate };
+    const { ticket } = (await close()).body;
+    expect((await ask(ticket)).body.text).toBe('காகம் எதைப் பார்த்தது?');
+    expect((await ask(ticket)).body.text).toBe('காகம் எதைப் பார்த்தது?');
+    expect(translate.mock.calls).toEqual([['What did the crow see beside the empty house?', 'ta-IN']]);
+    // The page has its own questions in Telugu, and nobody can have other words put into another language.
+    for (const more of [{ lang: 'te' }, { lang: 'fr' }, { text: 'anything' }, { idea: 9 }]) {
+      expect((await ask(ticket, more)).status, JSON.stringify(more)).toBe(400);
+    }
+    expect((await ask('forged.ticket')).status).toBe(401);
+  });
+
+  test('it can be read aloud, but only exactly as we put it', async () => {
+    const say = vi.fn(hears.say);
+    world.sarvam = { ...hears, say };
+    const { ticket } = (await close()).body;
+    const { asked } = (await ask(ticket)).body;
+    const aloud = (more: object) => sayAloud(world, post('say', { ticket, ...more }));
+    expect(await (await aloud({ asked })).text()).toBe('காகம் எதைப் பார்த்தது?');
+    expect(say.mock.calls[0]).toEqual(['காகம் எதைப் பார்த்தது?', 'ta-IN', VOICES.ta[0]]);
+    const [inside, mark] = asked.split('.') as [string, string];
+    const other = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(inside, 'base64url').toString()), text: MARK })).toString('base64url');
+    expect((await aloud({ asked: `${other}.${mark}` })).status).toBe(400);
+    expect(say).toHaveBeenCalledTimes(1);
+  });
+
+  test('a translation that is no question in that language never reaches the page', async () => {
+    for (const answer of ['What did the crow see?', 'காகம் ஒரு பானையைப் பார்த்தது.', 'కాకి ఏం చూసింది?', `${'காகம் '.repeat(60)}?`]) {
+      world.sarvam = { ...hears, translate: async () => answer };
+      expect((await ask((await close()).body.ticket)).status, answer.slice(0, 30)).toBe(500);
+    }
+    expect(await store.run('KEYS', 'recolo:asked:*')).toEqual([]);
   });
 });
 

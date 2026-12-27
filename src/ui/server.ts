@@ -1,4 +1,4 @@
-import type { OpenReply, PageReply, ReadReply, StateReply, TellReply, TellRequest } from '../shared/api.js';
+import type { AskReply, AskRequest, OpenReply, PageReply, ReadReply, StateReply, TellReply, TellRequest } from '../shared/api.js';
 import type { Lang } from '../shared/pages.js';
 import { toWav } from '../shared/wav.js';
 import { troubleOf, type Trouble } from '../shared/words.js';
@@ -36,7 +36,9 @@ export interface Server {
   read(photo: Blob): Promise<ReadReply>;
   page(job: string): Promise<PageReply>;
   /** A question about an own page, read aloud. */
-  say(question: { ticket: string; own: string; idea: number; lang: Lang; shy: boolean }): Promise<Blob>;
+  say(question: { ticket: string; own: string; idea: number; lang: Lang; shy: boolean } | { ticket: string; asked: string }): Promise<Blob>;
+  /** A question in a language that the page does not speak. */
+  ask(question: AskRequest): Promise<AskReply>;
   tell(request: TellRequest, sound?: Float32Array): Promise<TellReply>;
   crash(job: string): void;
 }
@@ -56,6 +58,7 @@ export const server: Server = {
     if (!reply.ok) throw new Refused('broken');
     return reply.blob();
   },
+  ask: (question) => ask('ask', json(question), 6_000),
   tell(request, sound) {
     if (!sound) return ask('tell', json(request));
     const form = new FormData();

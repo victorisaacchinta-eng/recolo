@@ -1,9 +1,9 @@
 import type { Lang, Page } from '../shared/pages.js';
 import { ANSWERS, SENTENCES } from '../shared/recorded.js';
-import { langOf } from '../shared/text.js';
 import { linesToLight, verdictOnAnswer } from '../shared/rule.js';
+import { tongueOf, type Tongue } from '../shared/tongues.js';
 
-const speaks = (lang: Lang | undefined, text: string) => lang === undefined || lang === (langOf(text) ?? 'en');
+const speaks = (lang: Tongue | undefined, text: string) => lang === undefined || lang === (tongueOf(text) ?? 'en');
 
 /** What was recorded for this page, and which of its lines every sentence lights. */
 function recordedFor(page: Page) {
@@ -44,7 +44,7 @@ export function sentencesFor(page: Page, lang: Lang | undefined, dark: readonly 
 }
 
 /** Answers that practice mode knows. Empty if none of them is right, then it does not ask. */
-export function answersFor(page: Page, idea: number, lang: Lang | undefined): string[] {
+export function answersFor(page: Page, idea: number, lang: Tongue | undefined): string[] {
   const id = page.recordedAs ?? page.id;
   const answers = ANSWERS.filter((one) => one.page === id && one.idea === idea);
   if (answers.length > 0) {

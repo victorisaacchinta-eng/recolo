@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { PageReply, TellReply, TellRequest } from '../src/shared/api.js';
+import type { AskRequest, PageReply, TellReply, TellRequest } from '../src/shared/api.js';
 import type { Trouble } from '../src/shared/words.js';
 import { RATE } from '../src/shared/wav.js';
 import type { EarEvents, NoEars } from '../src/ui/ears.js';
@@ -20,6 +20,9 @@ let missing: NoEars | undefined;
 let open: boolean;
 let speaking: boolean;
 let played: (string | Blob)[];
+let spoken: object[];
+let put: AskRequest[];
+let translated: string | undefined;
 let pages: PageReply[];
 /** So long the browser needs before it makes a change. */
 let slow = 0;
@@ -31,7 +34,8 @@ let telling: Telling;
 
 beforeEach(async () => {
   vi.useFakeTimers();
-  [asked, answers, played, pages] = [[], [], [], []];
+  [asked, answers, played, pages, spoken, put] = [[], [], [], [], [], []];
+  translated = 'காகம் எதைப் பார்த்தது?';
   look = { file: new Blob(['small']), url: 'blob:small' };
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:first' });
   missing = undefined;
@@ -54,9 +58,16 @@ beforeEach(async () => {
         },
         read: async () => ({ job: 'job' }),
         page: async () => pages.shift() ?? {},
-        say: async () => {
+        say: async (question) => {
+          spoken.push(question);
           await new Promise((done) => setTimeout(done, voiceNeeds * 1_000));
           return new Blob(['voice']);
+        },
+        ask: async (question) => {
+          put.push(question);
+          await new Promise((done) => setTimeout(done, 1_000));
+          if (translated === undefined) throw new Refused('slow');
+          return { text: translated, asked: 'sealed' };
         },
         crash: () => undefined,
       },
@@ -479,4 +490,55 @@ test('an answer that lights another line is no wrong answer', async () => {
   await telling.help();
   await speak({ verdict: 'dark', lit: [4] });
   expect(telling.view).toMatchObject({ phase: 'telling', lit: [4], hint: undefined, question: undefined });
+});
+
+/* A language that the page does not speak */
+
+test('somebody tells it in Tamil and gets the question in Tamil, spoken too', async () => {
+  await telling.closeBook();
+  await wait(0.1);
+  telling.chooseTongue('ta');
+  expect(telling.view).toMatchObject({ lang: undefined, tongue: 'ta', ui: 'en' });
+  await speak({ lit: [0], heard: 'ta' });
+  expect(asked[0]!.request.lang).toBe('ta');
+  await wait(5.3);
+  // While Sarvam translates, nobody sees a half finished question.
+  expect(telling.view.question).toBeUndefined();
+  await wait(1.2);
+  expect(telling.view.question).toMatchObject({ text: 'காகம் எதைப் பார்த்தது?', lang: 'ta', last: true });
+  expect(put).toHaveLength(1);
+  expect(put[0]).toMatchObject({ ticket: 'ticket', lang: 'ta', shy: false });
+  expect(spoken).toEqual([{ ticket: 'ticket', asked: 'sealed' }]);
+  expect(played).toHaveLength(1);
+});
+
+test('nobody chose a language: what Saaras heard decides', async () => {
+  await telling.closeBook();
+  await wait(0.1);
+  await speak({ lit: [0], heard: 'kn' });
+  await wait(6.5);
+  expect(put[0]!.lang).toBe('kn');
+});
+
+test('without the translation the question comes in the language of the buttons', async () => {
+  translated = undefined;
+  await telling.closeBook();
+  await wait(0.1);
+  telling.chooseTongue('od');
+  await speak({ lit: [0], heard: 'od' });
+  await wait(6.5);
+  expect(telling.view.question).toMatchObject({ lang: 'en', text: expect.stringMatching(/^[A-Z].*\?$/) });
+  expect(played).toHaveLength(0);
+});
+
+test('somebody tells the very line that is just being asked about', async () => {
+  await telling.closeBook();
+  await wait(0.1);
+  telling.chooseTongue('ta');
+  void telling.help();
+  await wait(0.2);
+  await speak({ lit: [0], heard: 'ta' }, 1);
+  await wait(1);
+  expect(telling.view.lit).toEqual([0]);
+  expect(telling.view.question?.idea).not.toBe(0);
 });

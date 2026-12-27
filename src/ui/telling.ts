@@ -1,6 +1,7 @@
-import type { Mode, OpenReply, PageReply, TellReply } from '../shared/api.js';
+import type { AskReply, Mode, OpenReply, PageReply, TellReply } from '../shared/api.js';
 import { OLD_PAGE, PAGES, questionFor, type Lang, type Page } from '../shared/pages.js';
 import { darkestLine, tidy } from '../shared/rule.js';
+import { isLang, type MoreTongue, type Tongue } from '../shared/tongues.js';
 import { RATE } from '../shared/wav.js';
 import { TROUBLE, type Sentence, type Trouble } from '../shared/words.js';
 import { join } from './cutter.js';
@@ -24,7 +25,7 @@ export interface Question {
   idea: number;
   shy: boolean;
   text: string;
-  lang: Lang;
+  lang: Tongue;
   /** The one question at the end. The others only help somebody who is stuck. */
   last: boolean;
 }
@@ -34,6 +35,8 @@ export interface View {
   page: Page;
   /** The language of the phone, or the chosen one. Undefined: everything is offered in all three. */
   lang: Lang | undefined;
+  /** A language that somebody chose to speak, but that the page itself does not. */
+  tongue: MoreTongue | undefined;
   /** The language of the buttons. Only changes when somebody chooses. */
   ui: Lang;
   /** Our own pages can also be read in Telugu and Hindi. */
@@ -133,9 +136,11 @@ export class Telling {
   private own: string | undefined;
   private voices = '';
   /** Only somebody who chose a language is heard in it. For everybody else Saaras finds out, again for every sentence. */
-  private chosen: Lang | undefined;
+  private chosen: Tongue | undefined;
   /** What was spoken last. The next question comes in it. */
-  private heard: Lang | undefined;
+  private heard: Tongue | undefined;
+  /** A question is on its way into another language. */
+  private asking = false;
   private before = '';
   private waits = false;
   private best: Record<number, number> = {};
@@ -164,6 +169,7 @@ export class Telling {
       phase: 'cover',
       page: PAGES[0]!,
       lang,
+      tongue: undefined,
       ui: lang ?? 'en',
       translated: lang !== undefined && lang !== 'en',
       mode: 'asking',
@@ -241,8 +247,15 @@ export class Telling {
   /** Whoever chooses a language can read it. So our pages turn too, but never in the middle of telling. */
   chooseLang(lang: Lang): void {
     this.chosen = lang;
-    this.show({ lang, ui: lang });
+    this.show({ lang, tongue: undefined, ui: lang });
     if (!this.isTelling) this.blend(() => this.show({ translated: lang !== 'en' }));
+  }
+
+  /** Somebody will speak a language that the page does not. Then the page itself is in English. */
+  chooseTongue(tongue: MoreTongue): void {
+    this.chosen = tongue;
+    this.show({ lang: undefined, tongue, ui: 'en' });
+    if (!this.isTelling && this.view.translated) this.blend(() => this.show({ translated: false }));
   }
 
   readTranslated(translated: boolean): void {
@@ -621,9 +634,10 @@ export class Telling {
   }
 
   private async ask(last: boolean): Promise<void> {
-    if (this.view.phase !== 'telling') return;
-    const { page, lit, mode } = this.view;
-    const lang = this.chosen ?? this.heard ?? this.view.ui;
+    if (this.view.phase !== 'telling' || this.asking) return;
+    const { page, lit, mode, ui } = this.view;
+    const tongue = this.chosen ?? this.heard ?? ui;
+    const lang = isLang(tongue) ? tongue : ui;
     // Practice can only ask what it has recorded answers for.
     const dark = this.dark.filter((line) => mode !== 'practice' || answersFor(page, line, lang).length > 0);
     if ((last && !this.newlyLit) || dark.length === 0) return last ? this.finish() : undefined;
@@ -631,15 +645,19 @@ export class Telling {
     const idea = last ? darkestLine(dark, this.best)! : (dark.find((line) => line > latest) ?? dark[0]!);
     const { text, shy } = questionFor(page, idea, this.dark)!;
     const { round } = this;
+    const other = isLang(tongue) || mode === 'practice' ? undefined : await this.askIn(tongue, idea, shy);
+    if (round !== this.round || this.view.phase !== 'telling') return;
+    // Somebody went on and told this very line while the question was on its way.
+    if (this.view.lit.includes(idea)) return last ? this.ask(true) : undefined;
     this.before = '';
     this.waits = false;
     this.askedForMore = false;
-    this.show({ phase: 'question', question: { idea, shy, text: text[lang], lang, last }, hint: undefined, loose: '' });
-    if (this.view.hearing === 'on' && (this.own || this.voices)) {
+    this.show({ phase: 'question', question: { idea, shy, text: other?.text ?? text[lang], lang: other ? tongue : lang, last }, hint: undefined, loose: '' });
+    if (this.view.hearing === 'on' && (this.own || other || this.voices)) {
       // The voice takes a second to come. "Listening" would be a lie until then, and while the page asks, it must not hear itself.
       this.ears?.pause();
       this.show({ asks: true });
-      const voice = await Promise.race([this.voiceOf(page, idea, lang, shy), pause(VOICE_WITHIN).then(() => undefined)]);
+      const voice = await Promise.race([this.voiceOf(page, idea, lang, shy, other?.asked), pause(VOICE_WITHIN).then(() => undefined)]);
       if (round !== this.round) return;
       const still = this.view.question?.idea === idea;
       if (voice && still) await this.tools.play(voice);
@@ -650,11 +668,25 @@ export class Telling {
     this.quietSince = Date.now();
   }
 
-  /** Our own pages have their questions ready. A question about somebody's own page is spoken now. */
-  private async voiceOf(page: Page, idea: number, lang: Lang, shy: boolean): Promise<string | Blob | undefined> {
-    if (!this.own) return `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3`;
+  /** Our question in a language that the page does not speak. If that does not work, the question comes in the language of the buttons. */
+  private async askIn(lang: MoreTongue, idea: number, shy: boolean): Promise<AskReply | undefined> {
+    this.asking = true;
+    this.show({ busy: true });
     try {
-      return await this.tools.server.say({ ticket: this.ticket, own: this.own, idea, lang, shy });
+      return await this.tools.server.ask({ ticket: this.ticket, ...(this.own ? { own: this.own } : {}), idea, shy, lang });
+    } catch {
+      return undefined;
+    } finally {
+      this.asking = false;
+      this.show({ busy: this.sending });
+    }
+  }
+
+  /** Our own pages have their questions ready. A question about somebody's own page is spoken now. */
+  private async voiceOf(page: Page, idea: number, lang: Lang, shy: boolean, asked: string | undefined): Promise<string | Blob | undefined> {
+    if (!this.own && !asked) return `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3`;
+    try {
+      return await this.tools.server.say(asked ? { ticket: this.ticket, asked } : { ticket: this.ticket, own: this.own!, idea, lang, shy });
     } catch {
       // The question is written on the page anyway.
       return undefined;

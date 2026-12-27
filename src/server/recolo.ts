@@ -1,7 +1,8 @@
-import type { Mode, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../shared/api.js';
-import { LANGS, pageById, type Lang, type Page } from '../shared/pages.js';
+import type { AskReply, Mode, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../shared/api.js';
+import { pageById, type Page } from '../shared/pages.js';
 import { isTooShort } from '../shared/rule.js';
-import { FEWEST_WORDS, isLatin, langOf, linesOf, pageFrom, proseOf, snippetsOf, type Outline } from '../shared/text.js';
+import { FEWEST_WORDS, isLatin, linesOf, pageFrom, proseOf, snippetsOf, type Outline } from '../shared/text.js';
+import { TONGUES, tongueOf, type MoreTongue, type Tongue } from '../shared/tongues.js';
 import type { Trouble } from '../shared/words.js';
 import { secondsOfWav } from '../shared/wav.js';
 import { health, raiseAlarm } from './alarm.js';
@@ -32,11 +33,19 @@ export interface World {
   now(): number;
 }
 
-/** Three voices for each language. One of them is chosen by ear. */
-export const VOICES: Record<Lang, readonly string[]> = {
+/** Three voices for each language of the page, one of them is chosen by ear. One for each of the others. */
+export const VOICES: Record<Tongue, readonly string[]> = {
   te: ['sravani_te_companion', 'kavitha_te_conversation', 'charan_te_companion'],
   hi: ['roopa_hi_companion', 'suman_hi_companion', 'shalini_hi_companion'],
   en: ['sanchita_en_companion', 'aparna_en_companion', 'shubh_en_narration_gentle'],
+  ta: ['meenakshi_ta_narration'],
+  kn: ['chaitra_kn_conversation'],
+  ml: ['nimisha_ml_companion'],
+  mr: ['ishita_mr_conversational'],
+  bn: ['roopa_bn_conversational'],
+  gu: ['pooja_gu_conversational'],
+  pa: ['anand_pa_conversation'],
+  od: ['rashmita_or_companion'],
 };
 
 const COOKIE = 'recolo';
@@ -69,6 +78,13 @@ interface PageTicket {
 /** A page from somebody's own book. Nothing of it is kept here, so it travels with the seal on it. */
 interface OwnPage {
   page: Page;
+  until: number;
+}
+
+/** A question in another language, as we put it. It travels with the seal on it, so nobody can have other words read aloud. */
+interface Asked {
+  text: string;
+  lang: MoreTongue;
   until: number;
 }
 
@@ -296,7 +312,7 @@ export function tell(world: World, request: Request): Promise<Response> {
   return guarded(world, () => job, async () => {
     mustBeOurPage(request);
     const told = await readTold(request);
-    let lang = field.langOrAny(told.fields.lang);
+    let lang = field.tongueOrAny(told.fields.lang);
     const { mode, settings } = await modeOf(world);
     if (mode === 'out') throw new Problem('lamp-out');
 
@@ -324,13 +340,13 @@ export function tell(world: World, request: Request): Promise<Response> {
       if (refusal) throw new Problem(refusal);
       const heard = await world.sarvam!.hear(told.sound, lang === 'any' ? 'unknown' : `${lang}-IN`, page.keyterms);
       text = field.before(heard.words.slice(0, 400));
-      if (lang === 'any') lang = LANGS.find((one) => heard.language === `${one}-IN`) ?? 'any';
+      if (lang === 'any') lang = TONGUES.find((one) => heard.language === `${one}-IN`) ?? 'any';
       if (!text) throw new Problem('unheard');
       job = 'judge';
     } else if (ticket) {
       const refusal = await pay(world.counter!, settings!, ticket, {}, world.now());
       if (refusal) throw new Problem(refusal);
-      if (lang === 'any') lang = langOf(text) ?? 'any';
+      if (lang === 'any') lang = tongueOf(text) ?? 'any';
     }
 
     const nothing: TellReply = { text, ...(lang === 'any' ? {} : { heard: lang }), lit: [], best: {}, wait: false, unknown: false };
@@ -368,21 +384,73 @@ export function tell(world: World, request: Request): Promise<Response> {
   });
 }
 
+const QUESTION_KEPT = 30 * 24 * 60 * 60;
+
+/**
+ * POST /api/ask: one of the questions in a language that the page does not
+ * speak. Questions of our own pages are kept, they are ours. A question about
+ * somebody's own book is not kept.
+ */
+export function ask(world: World, request: Request): Promise<Response> {
+  return guarded(world, () => 'ask', async () => {
+    mustBeOurPage(request);
+    const fields = await readJson(request, ['ticket', 'own', 'idea', 'lang', 'shy']);
+    const lang = field.moreTongue(fields.lang);
+    const { mode, settings } = await modeOf(world);
+    if (mode !== 'live') throw new Problem('lamp-out');
+    const counter = world.counter!;
+    const secret = await secretOf(counter);
+    const ticket = open<PageTicket>(secret, 'page', field.ticket(fields.ticket));
+    const page = ticket && ticket.until > world.now() ? await pageOf(world, ticket.page, fields.own) : undefined;
+    if (!ticket || !page) throw new Problem('again');
+
+    const { idea, shy } = field.answering({ idea: fields.idea, shy: fields.shy }, page.passages.length)!;
+    const passage = page.passages[idea]!;
+    const question = (shy ? passage.shyQuestion?.question : passage.question)?.en;
+    if (!question) throw new Problem('refused');
+    const key = page.id === 'own' ? undefined : `recolo:asked:${lang}:${question}`;
+    let text = key ? String((await counter.run('GET', key)) ?? '') : '';
+    if (!text) {
+      const refusal = await pay(counter, settings!, ticket, { letters: question.length }, world.now());
+      if (refusal) throw new Problem(refusal);
+      text = field.question(await world.sarvam!.translate(question, `${lang}-IN`), lang);
+      if (key) await counter.run('SET', key, text, 'EX', QUESTION_KEPT);
+    }
+    const asked = seal(secret, 'asked', { text, lang, until: world.now() + PAGE_HOURS * HOUR } satisfies Asked);
+    return send({ text, asked } satisfies AskReply);
+  });
+}
+
 /**
  * POST /api/say: reads one of the questions aloud. For a page from somebody's
  * own book everybody may ask. The questions of our own pages were spoken
- * before, so there it is only for us. It never reads a text that somebody sends.
+ * before, so there it is only for us, or for a question that we just put into
+ * another language. It never reads a text that somebody sends.
  */
 export function say(world: World, request: Request): Promise<Response> {
   return guarded(world, () => 'ask', async () => {
     mustBeOurPage(request);
-    const fields = await readJson(request, ['ticket', 'own', 'idea', 'lang', 'shy', 'speaker']);
-    const lang = field.lang(fields.lang);
+    const fields = await readJson(request, ['ticket', 'own', 'idea', 'lang', 'shy', 'speaker', 'asked']);
     const { mode, settings } = await modeOf(world);
     if (mode !== 'live') throw new Problem('lamp-out');
-    const ticket = open<PageTicket>(await secretOf(world.counter!), 'page', field.ticket(fields.ticket));
-    const page = ticket && ticket.until > world.now() ? await pageOf(world, ticket.page, fields.own) : undefined;
-    if (!ticket || !page) throw new Problem('again');
+    const secret = await secretOf(world.counter!);
+    const ticket = open<PageTicket>(secret, 'page', field.ticket(fields.ticket));
+    if (!ticket || ticket.until < world.now()) throw new Problem('again');
+    const aloud = async (text: string, lang: Tongue, speaker = VOICES[lang][0]!) => {
+      const refusal = await pay(world.counter!, settings!, ticket, { letters: text.length }, world.now());
+      if (refusal) throw new Problem(refusal);
+      const sound = await world.sarvam!.say(text, `${lang}-IN`, speaker);
+      return new Response(sound, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
+    };
+    if (fields.asked !== undefined) {
+      const asked = open<Asked>(secret, 'asked', field.sealed(fields.asked));
+      if (!asked || asked.until < world.now()) throw new Problem('refused');
+      return aloud(asked.text, asked.lang);
+    }
+
+    const lang = field.lang(fields.lang);
+    const page = await pageOf(world, ticket.page, fields.own);
+    if (!page) throw new Problem('again');
     if (ticket.purse !== 'us' && page.id !== 'own') throw new Problem('refused');
 
     const { idea, shy } = field.answering({ idea: fields.idea, shy: fields.shy }, page.passages.length)!;
@@ -390,10 +458,7 @@ export function say(world: World, request: Request): Promise<Response> {
     const text = (shy ? passage.shyQuestion?.question : passage.question)?.[lang];
     const speaker = fields.speaker === undefined ? VOICES[lang][0] : VOICES[lang].find((one) => one === fields.speaker);
     if (!text || !speaker) throw new Problem('refused');
-    const refusal = await pay(world.counter!, settings!, ticket, { letters: text.length }, world.now());
-    if (refusal) throw new Problem(refusal);
-    const sound = await world.sarvam!.say(text, `${lang}-IN`, speaker);
-    return new Response(sound, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
+    return aloud(text, lang, speaker);
   });
 }
 

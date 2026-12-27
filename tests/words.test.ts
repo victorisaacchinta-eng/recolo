@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { OLD_PAGE, PAGES } from '../src/shared/pages.js';
 import { ANSWERS, SENTENCES } from '../src/shared/recorded.js';
-import { wordings } from '../src/shared/rule.js';
 import { parseOutline } from '../src/server/sarvam.js';
 import { FEWEST_WORDS, linesOf, MOST_WORDS, pageFrom, plain, proseOf, snippetsOf, type Outline } from '../src/shared/text.js';
 import { TROUBLE, type Sentence } from '../src/shared/words.js';
+import { LIGHT, wordings } from '../src/shared/rule.js';
+import { MORE_TONGUES, tongueOf } from '../src/shared/tongues.js';
 import { answersFor, sentencesFor } from '../src/ui/practice.js';
 import { BAD_PHOTO, EAR, NO_EARS, SAY, WAY_OUT, youLit } from '../src/ui/speech.js';
+import typed from './tongues.json' with { type: 'json' };
 
 test('every sentence exists in all three languages and in its own letters', () => {
   const all: Sentence[] = [TROUBLE, SAY, EAR, NO_EARS, WAY_OUT, BAD_PHOTO].flatMap((one) => Object.values(one));
@@ -25,6 +27,24 @@ test('a translated page has the same lines', () => {
   for (const { translated, passages } of PAGES) {
     for (const one of Object.values(translated ?? {})) expect(one.texts).toHaveLength(passages.length);
   }
+});
+
+describe('the eight other languages', () => {
+  test('are known by their letters, Marathi also by its small words', () => {
+    for (const { lang, text } of typed.told) expect(tongueOf(text) === lang || (lang === 'mr' && tongueOf(text) === 'hi'), text).toBe(true);
+    expect(tongueOf('एका कावळ्याला खूप तहान लागली होती.')).toBe('mr');
+    expect(tongueOf('पण त्याने खडे टाकले.')).toBe('mr');
+    expect(tongueOf('एक कौवे को बहुत प्यास लगी थी।')).toBe('hi');
+    expect(tongueOf('కాకి తాగేసింది.')).toBe('te');
+    expect(tongueOf('kaagam thanni kudichathu')).toBeUndefined();
+  });
+
+  test.each(MORE_TONGUES.map((lang) => [lang]))('%s: every line that was told got enough, and answers were judged right', (lang) => {
+    const told = typed.told.filter((one) => one.lang === lang);
+    expect([...new Set(told.flatMap((one) => one.says))].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    for (const { text, says, scores } of told) for (const line of says) expect(scores[line - 1]! / 100, text).toBeGreaterThanOrEqual(LIGHT);
+    for (const one of typed.answered.filter((one) => one.lang === lang)) expect(one.lit, one.answer).toBe(one.right);
+  });
 });
 
 describe('practice mode', () => {

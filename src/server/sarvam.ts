@@ -9,6 +9,8 @@ export interface Sarvam {
   judge(state: string, questions: Record<string, string>): Promise<Record<string, number>>;
   /** Bulbul: a question to sound, as MP3. */
   say(text: string, language: string, speaker: string): Promise<Uint8Array<ArrayBuffer>>;
+  /** Sarvam Translate: a question from English into another language. */
+  translate(text: string, language: string): Promise<string>;
   /** Document AI: starts to read a photo and gives the number of the job. */
   startReading(photo: Uint8Array<ArrayBuffer>, type: string): Promise<string>;
   /** Undefined while Document AI is still reading. */
@@ -172,6 +174,25 @@ export function sarvam(key: string, send: typeof fetch = fetch): Sarvam {
       const [sound] = (answer as { audios?: unknown[] }).audios ?? [];
       if (typeof sound !== 'string' || !sound) throw new Problem('broken', 'sarvam');
       return new Uint8Array(Buffer.from(sound, 'base64'));
+    },
+
+    async translate(text, language) {
+      const answer = await call(
+        '/translate',
+        () => ({
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            model: 'sarvam-translate:v1',
+            input: text,
+            source_language_code: 'en-IN',
+            target_language_code: language,
+          }),
+        }),
+        5_000,
+      );
+      const { translated_text } = answer as { translated_text?: unknown };
+      if (typeof translated_text !== 'string') throw new Problem('broken', 'sarvam');
+      return translated_text;
     },
 
     async startReading(photo, type) {

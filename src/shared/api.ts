@@ -1,5 +1,6 @@
-import type { Lang, Page } from './pages.js';
+import type { Page } from './pages.js';
 import type { Verdict } from './rule.js';
+import type { MoreTongue, Tongue } from './tongues.js';
 import type { Trouble } from './words.js';
 
 /** practice: recorded answers, no key needed. live: real calls. out: switched off or used up. */
@@ -39,7 +40,7 @@ export interface TellRequest {
   /** What was said just before, for sentences that a pause cut in two. */
   before: string;
   /** "any" as long as nobody has chosen: Saaras then finds out what is spoken. */
-  lang: Lang | 'any';
+  lang: Tongue | 'any';
   /** Lines that are still dark. */
   dark: number[];
   /** Set while the one question is open. */
@@ -50,7 +51,7 @@ export interface TellReply {
   /** What was heard, or the typed words again. Shown as plain text only. */
   text: string;
   /** What was spoken, if it is one of our languages. */
-  heard?: Lang;
+  heard?: Tongue;
   lit: number[];
   /** Highest number for every dark line, to find the forgotten one. */
   best: Record<number, number>;
@@ -60,6 +61,21 @@ export interface TellReply {
   unknown: boolean;
   /** Only while a question is open. */
   verdict?: Verdict;
+}
+
+/** Our pages only have their questions in three languages. For the others Sarvam Translate puts them into it. */
+export interface AskRequest {
+  ticket: string;
+  own?: string;
+  idea: number;
+  shy: boolean;
+  lang: MoreTongue;
+}
+
+export interface AskReply {
+  text: string;
+  /** The same question with our seal on it, to have it read aloud. */
+  asked: string;
 }
 
 export interface TroubleReply {
