@@ -3,6 +3,7 @@ import {
   type Texture, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
 import { crow } from './crow.js';
+import { storm } from './storm.js';
 import { type CutSheet, DARK, Paper, type PaperOptions } from './paper.js';
 
 /** The page of the book that lies in front of you, and the one that stands behind it. */
@@ -28,11 +29,11 @@ interface Move {
   then?: (() => void) | undefined;
 }
 
-export type Sound = 'paper' | 'pebble' | 'water' | 'knock' | 'drop' | 'wings';
+export type Sound = 'paper' | 'pebble' | 'water' | 'knock' | 'drop' | 'wings' | 'flash' | 'thunder' | 'run' | 'tick';
 
 /** What happens for each line. Says after how many seconds the next line may begin. */
 export type Play = (stage: Theatre) => { lines: (() => number)[]; tick?(seconds: number, now: number): void };
-const PLAYS: Record<string, Play> = { crow };
+const PLAYS: Record<string, Play> = { crow, storm };
 
 /**
  * A book that opens as a stage. Every line that is remembered makes its piece
@@ -171,7 +172,7 @@ export class Theatre {
     const [sheet, picture, pages] = await Promise.all([
       fetch(art(`${name}.json`)).then((reply) => reply.json() as Promise<CutSheet>),
       load.loadAsync(art(`${name}.webp`)),
-      load.loadAsync(art('pages.webp')),
+      load.loadAsync(art(`pages-${name}.webp`)),
     ]);
     return new Theatre(canvas, sheet, picture, pages, name, calm);
   }

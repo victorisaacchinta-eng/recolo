@@ -9,7 +9,7 @@ import type { Sound } from '../theatre/theatre.js';
  */
 const NOTES = 8;
 const VARIANTS: Partial<Record<Sound, number>> = { paper: 3, pebble: 3 };
-const LONG: ReadonlySet<Sound> = new Set(['water', 'wings']);
+const LONG: ReadonlySet<Sound> = new Set(['water', 'wings', 'thunder']);
 const url = (name: string) => `/sound/${name}.mp3`;
 
 export class Sounds {

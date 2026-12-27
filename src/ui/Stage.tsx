@@ -4,7 +4,7 @@ import type { Theatre } from '../theatre/theatre.js';
 import type { Sounds } from './sounds.js';
 
 /** Pages that have a paper theatre. Every other page works as before, with light alone. */
-const PLAYS = new Set(['crow']);
+const PLAYS = new Set(['crow', 'storm']);
 export const hasStage = (page: Page) => PLAYS.has(page.id);
 
 /** The theatre comes only when the book is open, so the first page stays as light as it was. */
