@@ -73,6 +73,10 @@ test('the whole way: one line is missing, the page asks for it, the lamp comes o
   await page.keyboard.press('Enter');
   await expect(page.getByText('You told back the whole page.')).toBeVisible();
   expect((await lit(page)).length).toBe(7);
+  // The button names the next page, and that page stands there only once.
+  await expect(page.getByRole('button', { name: 'How far away is the storm?' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Next: How far away is the storm?' }).click();
+  await expect(page.getByRole('heading', { name: 'How far away is the storm?' })).toBeVisible();
 });
 
 test('every offered sentence of practice mode works, in every language and on every page', async ({ page }) => {

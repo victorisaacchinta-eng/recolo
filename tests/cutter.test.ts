@@ -8,14 +8,26 @@ function noise(seed = 1) {
   return () => ((state = (state * 48_271) % 2_147_483_647) / 2_147_483_647) * 2 - 1;
 }
 
+/** Hiss is the easy room. A fan rumbles and hums deep down and swells all the time. */
+function fan() {
+  const next = noise(7);
+  let deep = 0;
+  let i = 0;
+  return () => {
+    const t = i++ / RATE;
+    deep += (next() - deep) * 0.035;
+    return (deep * 5 + 0.5 * Math.sin(2 * Math.PI * 50 * t)) * (1 + 0.35 * Math.sin(2 * Math.PI * 0.4 * t));
+  };
+}
+
 /** Builds sound from [seconds, loudness]. Loud parts swell like syllables. */
-function sound(parts: [number, number][], room: number): Float32Array {
+function sound(parts: [number, number][], room: number, around = noise(3)): Float32Array {
   const next = noise();
   const all: number[] = [];
   for (const [seconds, loud] of parts) {
     for (let i = 0; i < seconds * RATE; i++) {
       const syllable = 0.55 + 0.45 * Math.sin((i / RATE) * 2 * Math.PI * 4);
-      all.push(next() * room + (loud ? next() * loud * syllable : 0));
+      all.push(around() * room + (loud ? next() * loud * syllable : 0));
     }
   }
   return new Float32Array(all);
@@ -30,11 +42,13 @@ function cut(samples: Float32Array, chunk = 640) {
 }
 
 describe.each([
-  ['a quiet room', 0.002],
-  ['a fan', 0.02],
-])('in %s', (_name, room) => {
+  ['a quiet room', 0.002, noise],
+  ['a hissing room', 0.02, noise],
+  ['a room with a fan', 0.02, fan],
+  ['a room with a loud fan', 0.05, fan],
+])('in %s', (_name, room, around) => {
   test('two sentences with a pause become two pieces with a little air around them', () => {
-    const { pieces } = cut(sound([[1, 0], [2, 0.3], [1, 0], [1.5, 0.3], [1, 0]], room));
+    const { pieces } = cut(sound([[1, 0], [2, 0.3], [1, 0], [1.5, 0.3], [1, 0]], room, around()));
     expect(pieces).toHaveLength(2);
     expect(pieces[0]).toBeGreaterThan(2.2);
     expect(pieces[0]).toBeLessThan(2.8);
@@ -43,19 +57,19 @@ describe.each([
   });
 
   test('a short breath does not cut', () => {
-    expect(cut(sound([[1, 0], [1, 0.3], [0.4, 0], [1, 0.3], [1, 0]], room)).pieces).toHaveLength(1);
+    expect(cut(sound([[1, 0], [1, 0.3], [0.4, 0], [1, 0.3], [1, 0]], room, around())).pieces).toHaveLength(1);
   });
 
   test('silence is never sent', () => {
-    expect(cut(sound([[20, 0]], room))).toMatchObject({ pieces: [], starts: 0 });
+    expect(cut(sound([[20, 0]], room, around()))).toMatchObject({ pieces: [], starts: 0 });
   });
 
   test('a click is not a word', () => {
-    expect(cut(sound([[1, 0], [0.08, 0.5], [2, 0]], room)).pieces).toEqual([]);
+    expect(cut(sound([[1, 0], [0.08, 0.5], [2, 0]], room, around())).pieces).toEqual([]);
   });
 
   test('nobody breathes for thirty seconds: no piece is longer than twelve and nothing is lost', () => {
-    const { pieces } = cut(sound([[1, 0], [30, 0.3], [1, 0]], room));
+    const { pieces } = cut(sound([[1, 0], [30, 0.3], [1, 0]], room, around()));
     expect(Math.max(...pieces)).toBeLessThanOrEqual(12);
     const sum = pieces.reduce((total, one) => total + one, 0);
     expect(sum).toBeGreaterThan(30);

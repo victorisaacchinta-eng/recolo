@@ -113,7 +113,7 @@ export const SAY = {
   },
   onceMore: { en: 'Shall we read it once more?', te: 'ఇంకోసారి చదువుదామా?', hi: 'एक बार और पढ़ें?' },
   closeAgain: { en: 'Close it again', te: 'మళ్ళీ మూయండి', hi: 'फिर बंद कीजिए' },
-  next: { en: 'Read the next page', te: 'తర్వాతి పేజీ చదవండి', hi: 'अगला पन्ना पढ़िए' },
+  next: { en: 'Next:', te: 'తర్వాత:', hi: 'आगे:' },
 
   looking: { en: 'Looking at your photo.', te: 'మీ ఫోటో చూస్తున్నాను.', hi: 'आपकी फ़ोटो देखी जा रही है।' },
   readingIt: { en: 'Reading your page.', te: 'మీ పేజీ చదువుతున్నాను.', hi: 'आपका पन्ना पढ़ा जा रहा है।' },

@@ -95,7 +95,10 @@ export const SENTENCES: readonly RecordedSentence[] = [
   { page: 'crow', text: "నాకు దాహం వేస్తుంది.", lines: [], gate: 83, scores: [3, 3, 3, 3, 3, 3, 3] },
 ];
 
-/** Answers to "What did the crow try first, before the stones?" */
+/**
+ * Answers to "What did the crow try first, before the stones?" The last five
+ * are from 26 December, judged only against what was asked: pushing or tipping.
+ */
 export const ANSWERS: readonly RecordedAnswer[] = [
   { page: 'crow', idea: 3, text: "తోసింది, కానీ చాలా బరువుగా ఉంది.", should: 'right', score: 97 },
   { page: 'crow', idea: 3, text: "కుండని పడేయడానికి ట్రై చేసింది.", should: 'right', score: 97 },
@@ -115,6 +118,11 @@ export const ANSWERS: readonly RecordedAnswer[] = [
   { page: 'crow', idea: 3, text: "It called its friends.", should: 'dark', score: 3 },
   { page: 'crow', idea: 3, text: "అవును.", should: 'dark', score: 5 },
   { page: 'crow', idea: 3, text: "నీళ్లు తాగింది.", should: 'dark', score: 8 },
+  { page: 'crow', idea: 3, text: "కుండని తోసింది.", should: 'right', score: 95 },
+  { page: 'crow', idea: 3, text: "తోయడానికి ప్రయత్నించింది.", should: 'right', score: 95 },
+  { page: 'crow', idea: 3, text: "घड़े को धक्का दिया।", should: 'right', score: 94 },
+  { page: 'crow', idea: 3, text: "घड़े को गिराने की कोशिश की।", should: 'right', score: 94 },
+  { page: 'crow', idea: 3, text: "घड़ा तोड़ दिया।", should: 'more', score: 64 },
 ];
 
 /** Sentences that were cut in the middle by a pause, and pairs that must not add up to a yes. */

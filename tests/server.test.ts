@@ -323,6 +323,19 @@ describe('a page from somebody\'s own book', () => {
     expect(await aloud.text()).toBe('మోల్ ఏం చేశాడు?');
   });
 
+  test('an answer is judged beside the English question, and only against what was asked', async () => {
+    const judge = vi.fn(async (_said: string, _questions: Record<string, string>): Promise<Record<string, number>> => ({ answer: 0.95 }));
+    world = { ...world, sarvam: { ...hears, judge } };
+    const { body } = await close();
+    const text = 'కుండని తోసింది.';
+    expect((await say(body.ticket, { text, dark: [3], answering: { idea: 3, shy: false } })).body).toMatchObject({ verdict: 'right', heard: 'te', lit: [3] });
+    const [said, questions] = judge.mock.calls[0]!;
+    expect(said).toBe(`Question: What did the crow try first, before the stones?\nAnswer: ${text}`);
+    expect(questions.answer).toContain('the crow tried to push or tip the pot over?');
+    await say(body.ticket, { text, dark: [3, 4], answering: { idea: 3, shy: true } });
+    expect(judge.mock.calls.some(([state]) => state.startsWith('Question: What did the crow try first?\n'))).toBe(true);
+  });
+
   test('an answer that tells more than was asked lights that too', async () => {
     world = { ...world, sarvam: { ...hears, judge: async (_said, questions): Promise<Record<string, number>> => {
       if (questions.answer) return { answer: 0.2 };
