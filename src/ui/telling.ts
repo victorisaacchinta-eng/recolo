@@ -95,6 +95,8 @@ const START_HINT = 6 * SECOND;
 const SILENT_AFTER = 9 * SECOND;
 const HELP_AFTER = 13 * SECOND;
 const QUESTION_AFTER = 5 * SECOND;
+/** A voice that takes longer comes too late. The question is written on the page anyway. */
+const VOICE_WITHIN = 4_000;
 const ANSWER_WITHIN = 12 * SECOND;
 const SLEEP_AFTER = 60 * SECOND;
 const SLOW_AFTER = 3 * SECOND;
@@ -633,14 +635,15 @@ export class Telling {
     this.waits = false;
     this.askedForMore = false;
     this.show({ phase: 'question', question: { idea, shy, text: text[lang], lang, last }, hint: undefined, loose: '' });
-    const voice = await this.voiceOf(page, idea, lang, shy);
-    if (round !== this.round || this.view.question?.idea !== idea) return;
-    if (voice) {
-      // While the page asks, it must not hear itself.
+    if (this.view.hearing === 'on' && (this.own || this.voices)) {
+      // The voice takes a second to come. "Listening" would be a lie until then, and while the page asks, it must not hear itself.
       this.ears?.pause();
       this.show({ asks: true });
-      await this.tools.play(voice);
+      const voice = await Promise.race([this.voiceOf(page, idea, lang, shy), pause(VOICE_WITHIN).then(() => undefined)]);
       if (round !== this.round) return;
+      const still = this.view.question?.idea === idea;
+      if (voice && still) await this.tools.play(voice);
+      if (round !== this.round || (!still && this.view.question)) return;
       this.show({ asks: false });
       this.ears?.resume();
     }
@@ -649,8 +652,7 @@ export class Telling {
 
   /** Our own pages have their questions ready. A question about somebody's own page is spoken now. */
   private async voiceOf(page: Page, idea: number, lang: Lang, shy: boolean): Promise<string | Blob | undefined> {
-    if (this.view.hearing !== 'on') return undefined;
-    if (!this.own) return this.voices ? `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3` : undefined;
+    if (!this.own) return `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3`;
     try {
       return await this.tools.server.say({ ticket: this.ticket, own: this.own, idea, lang, shy });
     } catch {

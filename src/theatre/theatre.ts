@@ -140,7 +140,7 @@ export class Theatre {
     this.wanted = this.ends = undefined;
     this.hurry = 1;
     this.lit = [];
-    this.scenery.length = 0;
+    this.scenery.length = this.placers.length = 0;
     this.play = this.build();
     for (const paper of this.papers) paper.settle();
     this.spread();
@@ -168,9 +168,12 @@ export class Theatre {
 
   /** On a wide screen the scenery has more room. What belongs together stays together. */
   readonly scenery: { paper: Paper; x: number }[] = [];
+  /** For a play that finds its own places. */
+  readonly placers: ((wide: number) => void)[] = [];
   private spread(): void {
     const share = 1 + (this.wide / PAGE.wide - 1) * 0.8;
     for (const { paper, x } of this.scenery) paper.position.x = x * share;
+    for (const place of this.placers) place(this.wide);
   }
 
   /** A page of somebody's own book: its words are the scenery. */

@@ -1,7 +1,7 @@
 import { CanvasTexture } from 'three';
 import type { Page } from '../shared/pages.js';
 import type { Cut, CutSheet } from './paper.js';
-import { leaves, type Play, smooth } from './theatre.js';
+import { leaves, PAGE, type Play, smooth } from './theatre.js';
 
 /** A page out of somebody's own book. There is no engraving for it, so its own words are cut out of paper. */
 
@@ -114,7 +114,7 @@ export function printWords(words: string[][]): { sheet: CutSheet; picture: Canva
   pen.font = font;
   pen.lineJoin = 'round';
   pen.textBaseline = 'alphabetic';
-  const line = SIZE * 1.75;
+  const line = LINE;
   const places: { name: string; word: string; x: number; y: number; wide: number; ink: string }[] = [];
   let x = MARGIN * 2;
   let y = 0;
@@ -172,52 +172,80 @@ export function printWords(words: string[][]): { sheet: CutSheet; picture: Canva
   return { sheet: { size: [WIDE, WIDE], pieces }, picture: new CanvasTexture(canvas) };
 }
 
+/** Height of one printed line on the sheet. */
+const LINE = SIZE * 1.75;
+
+/** How the lines share the stage. On a flat one, above a long page on a phone, they stand in fewer rows and are as large as they can be. */
+export function share(widths: readonly number[], wide: number): { columns: number; highest: number; room: number } {
+  const count = widths.length;
+  if (wide < PAGE.wide * 1.3) {
+    const columns = count <= 4 ? 1 : count <= 8 ? 2 : 3;
+    return { columns, highest: [1.3, 1.15, 0.85][columns - 1]!, room: 6.1 / columns };
+  }
+  const ways = [3, 2.1, 1.5].map((highest, i) => {
+    const columns = Math.ceil(count / (i + 1));
+    const room = (wide * 0.88) / columns;
+    return { columns, highest, room, smallest: Math.min(...widths.map((one) => tall(one, room, highest))) };
+  });
+  return ways.reduce((best, way) => (way.smallest > best.smallest ? way : best));
+}
+
+/** All words of a line together fit into their place. */
+const tall = (wide: number, room: number, highest: number) => Math.min(highest, ((room - 0.1) / Math.max(1, wide)) * LINE);
+
 /** Line after line from the top of the stage to its front, the way a page is read. */
 export const spelled =
   (words: string[][]): Play =>
-  ({ paper, move, follow, after, sound, sheet }) => {
-    const count = words.length;
-    const columns = count <= 4 ? 1 : count <= 8 ? 2 : 3;
-    const rows = Math.ceil(count / columns);
-    const room = 6.1 / columns;
-    return {
-      lines: words.map((some, i) => {
+  ({ paper, move, follow, after, sound, sheet, placers }) => {
+    const wideOf = (i: number, k: number) => sheet.pieces[`${i}-${k}`]!.at[2];
+    const widths = words.map((some, i) => some.reduce((sum, _, k) => sum + wideOf(i, k), 0));
+    const lines = words.map((some, i) => ({
+      floor: 0,
+      pieces: some.map((_, k) => {
+        const word = paper({ name: `${i}-${k}`, high: 1, turn: (((i * 7 + k * 5) % 5) - 2) * 0.035, soft: 0.7 });
+        // Nobody reads a word before it was told.
+        word.visible = false;
+        return { word, leg: paper({ name: 'leg', high: 1 }), up: 0 };
+      }),
+    }));
+    placers.push((wide) => {
+      const { columns, highest, room } = share(widths, wide);
+      const rows = Math.ceil(words.length / columns);
+      lines.forEach((line, i) => {
         const row = Math.floor(i / columns);
-        const inRow = Math.min(columns, count - row * columns);
+        const inRow = Math.min(columns, words.length - row * columns);
         const depth = rows === 1 ? 0.6 : row / (rows - 1);
-        const middle = ((i % columns) - (inRow - 1) / 2) * room + (row % 2 ? 0.16 : -0.16);
-        const floor = Math.max(0, 2.75 * (1 - depth) ** 1.15);
-        const z = -1.6 + 2.5 * depth;
-        // All words of a line together fit into their place.
-        const wide = some.reduce((sum, _, k) => sum + sheet.pieces[`${i}-${k}`]!.at[2], 0);
-        const high = Math.min(columns === 1 ? 1.3 : columns === 2 ? 1.15 : 0.85, ((room - 0.1) / Math.max(1, wide)) * SIZE * 1.75);
-        const grain = high / (SIZE * 1.75);
-        let x = middle - (wide * grain) / 2;
-        const pieces = some.map((_, k) => {
-          const mine = sheet.pieces[`${i}-${k}`]!.at[2] * grain;
-          const word = paper({ name: `${i}-${k}`, high, x: x + mine / 2, z: z + k * 0.12, turn: (((i * 7 + k * 5) % 5) - 2) * 0.035, soft: 0.7 });
+        const high = tall(widths[i]!, room, highest);
+        line.floor = Math.max(0, 2.75 * (1 - depth) ** 1.15);
+        let x = ((i % columns) - (inRow - 1) / 2) * room + (row % 2 ? 0.16 : -0.16) - (widths[i]! * high) / LINE / 2;
+        line.pieces.forEach(({ word, leg, up }, k) => {
+          const mine = (wideOf(i, k) * high) / LINE;
+          const z = -1.6 + 2.5 * depth + k * 0.12;
+          word.scale.set(high, high, 1);
+          word.position.set(x + mine / 2, 0.015 + line.floor * up, z);
+          leg.scale.set(0.95, line.floor + high * 0.3, 1);
+          leg.position.set(x + mine / 2, 0.015, z - 0.05);
+          leg.visible = line.floor > 0.25;
           x += mine;
-          // Nobody reads a word before it was told.
-          word.visible = false;
-          const leg = floor > 0.25 ? paper({ name: 'leg', high: floor + high * 0.3, x: word.position.x, z: z + k * 0.12 - 0.05 }) : undefined;
-          leg?.scale.setX(0.95 / (floor + high * 0.3));
-          return { word, leg };
         });
-        return () => {
-          pieces.forEach(({ word, leg }, k) =>
-            after(k * 0.28, () => {
-              sound('paper');
-              word.visible = true;
-              word.stands = word.lit = 1;
-              if (leg) leg.stands = leg.lit = 1;
-              follow(word.position.x, floor + 0.4, z);
-              move(0.75, (t) => {
-                word.position.y = 0.02 + floor * t;
-                word.rotation.z = (1 - t) * (k % 2 ? 0.3 : -0.3) + (((i + k) % 3) - 1) * 0.02;
-              }, floor ? leaves : smooth);
-            }));
-          return 0.7 + pieces.length * 0.3;
-        };
+      });
+    });
+    return {
+      lines: lines.map((line, i) => () => {
+        line.pieces.forEach((piece, k) =>
+          after(k * 0.28, () => {
+            const { word, leg } = piece;
+            sound('paper');
+            word.visible = true;
+            word.stands = word.lit = leg.stands = leg.lit = 1;
+            follow(word.position.x, line.floor + 0.4, word.position.z);
+            move(0.75, (t) => {
+              piece.up = t;
+              word.position.y = 0.02 + line.floor * t;
+              word.rotation.z = (1 - t) * (k % 2 ? 0.3 : -0.3) + (((i + k) % 3) - 1) * 0.02;
+            }, line.floor ? leaves : smooth);
+          }));
+        return 0.7 + line.pieces.length * 0.3;
       }),
     };
   };

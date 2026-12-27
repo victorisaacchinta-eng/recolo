@@ -23,6 +23,8 @@ let played: (string | Blob)[];
 let pages: PageReply[];
 /** So long the browser needs before it makes a change. */
 let slow = 0;
+/** So many seconds until a spoken question has come. */
+let voiceNeeds = 0;
 let look: PhotoLook;
 let start: { maySpeak: boolean; voices: string; refuse?: Trouble };
 let telling: Telling;
@@ -52,7 +54,10 @@ beforeEach(async () => {
         },
         read: async () => ({ job: 'job' }),
         page: async () => pages.shift() ?? {},
-        say: async () => new Blob(['voice']),
+        say: async () => {
+          await new Promise((done) => setTimeout(done, voiceNeeds * 1_000));
+          return new Blob(['voice']);
+        },
         crash: () => undefined,
       },
       ears: (events) => {
@@ -87,7 +92,7 @@ beforeEach(async () => {
   await telling.start();
 });
 afterEach(() => {
-  slow = 0;
+  slow = voiceNeeds = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -360,6 +365,30 @@ test('a photo becomes a page, and the page can be told back', async () => {
   expect(asked[0]!.request.own).toBe('sealed');
   await wait(5.3);
   expect(played[0]).toBeInstanceOf(Blob);
+});
+
+test('the voice of a question needs a moment: nobody is told to speak before it was heard, and nobody waits for ever', async () => {
+  const ask = async (seconds: number) => {
+    voiceNeeds = seconds;
+    pages = [{ page: { ...PAGES[0]!, id: 'own' }, own: 'sealed' }];
+    const done = telling.usePhoto(new Blob(['photo']));
+    await wait(3);
+    await done;
+    await telling.closeBook();
+    await speak({ lit: [0] });
+    void telling.done();
+    await wait(0.5);
+    expect(telling.view).toMatchObject({ phase: 'question', asks: true });
+    expect(open).toBe(false);
+  };
+  await ask(1.5);
+  await wait(3.2);
+  expect(telling.view).toMatchObject({ phase: 'question', asks: false });
+  expect([open, played.length]).toEqual([true, 1]);
+  await ask(30);
+  await wait(3.8);
+  expect(telling.view).toMatchObject({ phase: 'question', asks: false });
+  expect([open, played.length]).toEqual([true, 1]);
 });
 
 test('a bad photo is not sent, and the page says what helps', async () => {
