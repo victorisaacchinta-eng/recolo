@@ -2,6 +2,7 @@ import {
   AmbientLight, BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SpotLight, SRGBColorSpace,
   type Texture, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
+import { alice } from './alice.js';
 import { crow } from './crow.js';
 import { storm } from './storm.js';
 import { type CutSheet, DARK, Paper, type PaperOptions } from './paper.js';
@@ -33,7 +34,9 @@ export type Sound = 'paper' | 'pebble' | 'water' | 'knock' | 'drop' | 'wings' | 
 
 /** What happens for each line. Says after how many seconds the next line may begin. */
 export type Play = (stage: Theatre) => { lines: (() => number)[]; tick?(seconds: number, now: number): void };
-const PLAYS: Record<string, Play> = { crow, storm };
+const PLAYS: Record<string, Play> = { crow, storm, alice };
+/** Alice sits under the same evening sky as the crow. */
+const SKY: Record<string, string> = { alice: 'crow' };
 
 /**
  * A book that opens as a stage. Every line that is remembered makes its piece
@@ -84,7 +87,7 @@ export class Theatre {
   private lean = { x: 0, y: 0, toX: 0, toY: 0 };
   private eye = { x: 0, y: 6.4, z: 18.5 };
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly sheet: CutSheet, readonly picture: Texture, pages: Texture, name: string, calm: boolean) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly sheet: CutSheet, readonly picture: Texture, pages: Texture, name: string, calm: boolean, readonly lines: number) {
     this.calm = calm;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.localClippingEnabled = true;
@@ -167,14 +170,14 @@ export class Theatre {
     for (const { paper, x } of this.scenery) paper.position.x = x * share;
   }
 
-  static async open(canvas: HTMLCanvasElement, name: string, calm: boolean): Promise<Theatre> {
+  static async open(canvas: HTMLCanvasElement, name: string, calm: boolean, lines: number): Promise<Theatre> {
     const load = new TextureLoader();
     const [sheet, picture, pages] = await Promise.all([
       fetch(art(`${name}.json`)).then((reply) => reply.json() as Promise<CutSheet>),
       load.loadAsync(art(`${name}.webp`)),
-      load.loadAsync(art(`pages-${name}.webp`)),
+      load.loadAsync(art(`pages-${SKY[name] ?? name}.webp`)),
     ]);
-    return new Theatre(canvas, sheet, picture, pages, name, calm);
+    return new Theatre(canvas, sheet, picture, pages, name, calm, lines);
   }
 
   /** Who listens: the page plays the sounds. */
