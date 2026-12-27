@@ -8,6 +8,16 @@ We forget most of what we read, and we notice it only when somebody asks. Recolo
 
 Allow the microphone, close the book and start anywhere. If you cannot speak right now, press "Type". There is a limit for each visitor and day, because every sentence costs a little. If the word "Practice" stands at the top, the page plays with recorded answers and cannot hear you.
 
+## Why tell it back
+
+Most AI answers for you. Recolo makes you answer.
+
+In 2006 two researchers gave students a short text. One group had four times five minutes to read it. Another group had five minutes, and then wrote down three times, without looking, what they remembered. Five minutes later the readers were ahead. One week later they remembered 40 percent, and the group that had written it down from memory remembered 61 percent. ([Roediger and Karpicke, Psychological Science, 2006](https://pubmed.ncbi.nlm.nih.gov/16507066/))
+
+It may also matter who does the work. In a small study at the MIT Media Lab, three groups of 18 people wrote an essay: with ChatGPT, with a search engine, or with nothing. Asked for one sentence from their first essay, 15 of the 18 who had used ChatGPT could not give a correct one. In each of the two other groups it was 2 of 18. ([Kosmyna and others, 2025](https://arxiv.org/abs/2506.08872). This is a preprint about writing, not about reading, and [other researchers](https://arxiv.org/abs/2601.00856) ask to read it with more caution.)
+
+These are other people's studies. Nobody has tested yet whether Recolo helps you remember more.
+
 ## Start it on your computer
 
 You need Node 22.
