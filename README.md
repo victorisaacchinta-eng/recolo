@@ -1,6 +1,6 @@
 # Recolo
 
-Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you remember lights up.
+Read a page. Close it. Tell it back in Telugu, Hindi, English or eight more Indian languages. Every line you remember lights up.
 
 We forget most of what we read, and we notice it only when somebody asks. Recolo asks. A book stands under a lamp. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
 
@@ -37,6 +37,8 @@ Sarvam Prism gives a number for each line: did the speaker say this? Our own cod
 
 On 24 December we typed 82 sentences in Telugu, Hindi, English and mixed into Sarvam's playground and wrote down what Prism answered. 53 lines were really said in them: 50 lit up, 3 were missed, and nothing lit that was not said. We wrote these sentences ourselves, so they do not prove how well it works with other people's voices. The recorded numbers go through the rule again on every change.
 
+On 27 December we typed the story of the crow into the live page in Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. All 56 lines that were told lit up, none of the 32 wrong sentences did, and 48 of 48 short answers were judged right. These sentences are our own too. **No native speaker has checked them yet**, and the page says so when you choose one of these languages. They are all in [`tests/tongues.json`](tests/tongues.json), corrections are welcome.
+
 The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 
 ## What we use from Sarvam
@@ -46,8 +48,9 @@ The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 - **Saaras** hears you. You do not have to say which language you speak, and you can mix them.
 - **Prism** judges every sentence.
 - **Bulbul** asks the questions aloud.
+- **Sarvam Translate** puts the question into the eight languages that the page itself does not speak.
 
-All five have answered with a real key since 25 December. The first sentence typed in Telugu on the live page came back with 97 for the line it told and at most 4 for the six others.
+The first five have answered with a real key since 25 December. The first sentence typed in Telugu on the live page came back with 97 for the line it told and at most 4 for the six others.
 
 Around them: TypeScript, React and Vite for the page, Vercel Functions in Mumbai for the server, Upstash Redis for the limits, Vitest and Playwright for the tests.
 
