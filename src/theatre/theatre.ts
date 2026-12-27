@@ -7,6 +7,10 @@ import { type CutSheet, DARK, Paper, type PaperOptions } from './paper.js';
 
 /** The page of the book that lies in front of you, and the one that stands behind it. */
 export const PAGE = { wide: 6.7, front: 2.0, fold: -2.0, high: 4.3 };
+/** The cut-outs. Their addresses change when they change, so an old piece never meets a new one. */
+const ART = import.meta.glob<string>('./art/*', { query: '?url', import: 'default', eager: true });
+const art = (file: string) => ART[`./art/${file}`]!;
+
 /** Sharper than this nobody sees, and on slow devices less is enough. */
 const RATIOS = [2, 1.4, 1, 0.7];
 const LAMP = new Color('#ffce8f');
@@ -165,9 +169,9 @@ export class Theatre {
   static async open(canvas: HTMLCanvasElement, name: string, calm: boolean): Promise<Theatre> {
     const load = new TextureLoader();
     const [sheet, picture, pages] = await Promise.all([
-      fetch(`/theatre/${name}.json`).then((reply) => reply.json() as Promise<CutSheet>),
-      load.loadAsync(`/theatre/${name}.webp`),
-      load.loadAsync('/theatre/pages.webp'),
+      fetch(art(`${name}.json`)).then((reply) => reply.json() as Promise<CutSheet>),
+      load.loadAsync(art(`${name}.webp`)),
+      load.loadAsync(art('pages.webp')),
     ]);
     return new Theatre(canvas, sheet, picture, pages, name, calm);
   }
