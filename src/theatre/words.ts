@@ -14,17 +14,18 @@ const SMALL = new Set(
 
 const bare = (word: string) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
 
-/** The words that carry a line: names first, then the long ones, in the order in which they stand. */
-export function wordsOf({ passages, keyterms }: Pick<Page, 'keyterms'> & { passages: readonly { text: string }[] }): string[][] {
+/** The words that carry a line: those that also stand in its idea, names, then the long ones, in the order in which they stand. */
+export function wordsOf({ passages, keyterms }: Pick<Page, 'keyterms'> & { passages: readonly { text: string; idea?: string }[] }): string[][] {
   const many = passages.length <= 8 ? 2 : 1;
   const names = keyterms.flatMap((term) => term.toLowerCase().split(/\s+/));
   const used = new Set<string>();
-  return passages.map(({ text }) => {
+  return passages.map(({ text, idea = '' }) => {
+    const meant = idea.toLowerCase().split(/\s+/).map(bare);
     const all = [...new Set(text.split(/[\s—–/]+/).map(bare))].filter((word) => word.length > 1);
     const weigh = (word: string): number => {
       const small = word.toLowerCase();
       if (used.has(small) || SMALL.has(small)) return 0;
-      return Math.min(word.length, 11) + (names.includes(small) ? 8 : 0) - (word.length > 14 ? 6 : 0);
+      return Math.min(word.length, 11) + (names.includes(small) ? 8 : 0) + (meant.includes(small) ? 9 : 0) - (word.length > 14 ? 6 : 0);
     };
     const good = all.filter((word) => weigh(word) > 0).sort((a, b) => weigh(b) - weigh(a));
     // Two short words, or a long one. Otherwise nobody can read them on a phone.

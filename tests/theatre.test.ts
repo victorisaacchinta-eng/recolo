@@ -22,6 +22,11 @@ describe('the words that are cut out of paper', () => {
     expect(from(['It was the best of all that they had.'])[0]).toEqual(['best']);
   });
 
+  it('takes the words that the line is about', () => {
+    const passages = [{ text: 'Alice was beginning to get very tired of sitting by her sister on the bank,', idea: 'Alice was tired of doing nothing' }];
+    expect(wordsOf({ keyterms: [], passages })[0]).toEqual(['Alice', 'tired']);
+  });
+
   it('does not say the same word twice', () => {
     const words = from(['The river was wide.', 'The river was deep.', 'The river was cold.']).flat();
     expect(new Set(words).size).toBe(words.length);
