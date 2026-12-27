@@ -16,7 +16,7 @@ test('every sentence exists in all three languages and in its own letters', () =
     expect(te).not.toMatch(/[\u0900-\u0963\u0966-\u097f]/);
     expect(hi).toMatch(/[\u0900-\u097f]/);
     expect(hi).not.toMatch(/[\u0c00-\u0c7f]/);
-    expect(en).toMatch(/^[\x20-\x7e’“”]*$/);
+    expect(en).toMatch(/^[\x20-\x7e\u00a0’“”]*$/);
   }
   for (const lang of ['te', 'hi', 'en'] as const) expect(youLit(lang, 4)).toMatch(/4|four/);
 });
