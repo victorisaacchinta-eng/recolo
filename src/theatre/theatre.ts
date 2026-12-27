@@ -103,7 +103,7 @@ export class Theatre {
     const page = (this.sheetOfPaper = new Mesh(new PlaneGeometry(1, 1, 1, 72), this.page));
     page.receiveShadow = true;
     page.frustumCulled = false;
-    const block = new Mesh(new BoxGeometry(PAGE.wide - 0.05, 0.22, PAGE.front - PAGE.fold - 0.1), new MeshStandardMaterial({ color: '#cdb48c', roughness: 1 }));
+    const block = new Mesh(new BoxGeometry(PAGE.wide - 0.05, 0.22, PAGE.front - PAGE.fold - 0.1), new MeshStandardMaterial({ color: '#3b2b1b', roughness: 1 }));
     block.position.set(0, -0.13, (PAGE.front + PAGE.fold) / 2);
     this.block = block;
     this.world.add(page, block);

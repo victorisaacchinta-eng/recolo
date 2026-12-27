@@ -338,14 +338,14 @@ function useNotePlaces(count: number, wanted: number[], start: number) {
   return { list, ...places };
 }
 
-function bringIntoSight(words: HTMLElement, lines: Element[]): void {
+function bringIntoSight(words: HTMLElement, lines: Element[], isQuestion: boolean): void {
   const bar = document.querySelector<HTMLElement>('.now .handy');
   const covered = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
   const bottom = innerHeight - covered;
   const boxes = lines.map((line) => line.getBoundingClientRect());
   const down = Math.max(0, words.getBoundingClientRect().bottom + 12 - bottom, ...boxes.map((box) => box.bottom + 40 - bottom));
-  // The paper theatre never leaves the screen.
-  const stage = document.querySelector('.stage canvas')?.getBoundingClientRect();
+  // The paper theatre never leaves the screen, except for a question on a very small phone. Without the question nobody can answer.
+  const stage = isQuestion ? undefined : document.querySelector('.stage canvas')?.getBoundingClientRect();
   const top = Math.min(down, ...boxes.map((box) => box.top - 48), ...(stage?.height ? [stage.top] : []));
   if (Math.abs(top) > 2) scrollBy({ top, behavior: gently() });
 }
@@ -380,7 +380,7 @@ function Remembering({ tops, ...side }: Side & { tops: number[] }) {
     // As far as there is room, the newest words under the page are too. A question comes before both.
     const fresh = question ? [] : view.lit.slice(seen.current);
     seen.current = view.lit.length;
-    bringIntoSight(tail.current!, fresh.map((line) => document.querySelector(`[data-line="${line}"]`)!));
+    bringIntoSight(tail.current!, fresh.map((line) => document.querySelector(`[data-line="${line}"]`)!), question !== undefined);
   }, [view.lit, view.notes.length, view.loose, view.hint, view.hearing, question]);
 
   const other = () => {
