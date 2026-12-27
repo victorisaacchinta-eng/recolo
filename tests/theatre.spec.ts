@@ -136,3 +136,50 @@ test('everything fits on one phone screen, and the picture and the film can be k
   await film.saveAs('/tmp/film-test.' + film.suggestedFilename().split('.').pop());
   await picture.saveAs('/tmp/picture-test.jpg');
 });
+
+/** What the server says about a page of somebody's own book, without a server. */
+const OWN: { text: string; idea: string }[] = [
+  { text: 'बूढ़ी दादी हर शाम नीम के पेड़ के नीचे बैठती थी।', idea: 'the grandmother sat under a neem tree' },
+  { text: 'పిల్లలు ఆమె చుట్టూ చేరి కథలు వినేవారు.', idea: 'the children listened to stories' },
+  { text: 'One evening a peacock walked into the yard.', idea: 'a peacock came into the yard' },
+  { text: 'It opened its tail and nobody said a word.', idea: 'it opened its tail' },
+];
+
+test('a page of my own book: its words are cut out of paper, and nobody can read them before', async ({ page }) => {
+  const own = {
+    id: 'own',
+    title: 'The Peacock',
+    credit: '',
+    keyterms: ['peacock'],
+    passages: OWN.map((one) => ({ ...one, question: { te: 'ఏమిటి?', hi: 'क्या?', en: 'What?' } })),
+  };
+  const reply = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  const state = { mode: 'live', maySpeak: false, voices: '' };
+  await page.route('**/api/state', (route) => route.fulfill(reply(state)));
+  await page.route('**/api/read*', (route) => route.fulfill(reply({ job: 'job' })));
+  await page.route('**/api/page', (route) => route.fulfill(reply({ page: own, own: 'sealed' })));
+  await page.route('**/api/open', (route) => route.fulfill(reply({ ...state, ticket: 'ticket' })));
+  await page.route('**/api/tell', (route) => {
+    const { text } = route.request().postDataJSON() as { text: string };
+    return route.fulfill(reply({ text, lit: text === 'peacock' ? [2] : [0, 1, 3], best: {}, wait: false, unknown: false }));
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open the book' }).click();
+  await page.locator('input[type=file]').first().setInputFiles('public/old-page.webp');
+  await page.getByRole('button', { name: 'Close the book' }).click({ timeout: 30_000 });
+  await expect(table(page)).toHaveAttribute('data-stage', 'true');
+  await page.waitForTimeout(2_500);
+  const empty = await stage(page);
+  await tell(page, 'peacock');
+  await page.waitForTimeout(3_500);
+  const one = await stage(page);
+  expect(await changed(page, empty, one)).toBeGreaterThan(0.08);
+  await tell(page, 'everything else');
+  await page.waitForTimeout(6_000);
+  expect(await changed(page, one, await stage(page))).toBeGreaterThan(0.1);
+  await page.screenshot({ path: 'test-results/own-page.png' });
+  expect(errors).toEqual([]);
+});

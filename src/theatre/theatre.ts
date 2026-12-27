@@ -5,6 +5,9 @@ import {
 import { alice } from './alice.js';
 import { crow } from './crow.js';
 import { storm } from './storm.js';
+import { fontOf, printWords, spelled } from './words.js';
+
+export { wordsOf } from './words.js';
 import { type CutSheet, DARK, Paper, type PaperOptions } from './paper.js';
 
 /** The page of the book that lies in front of you, and the one that stands behind it. */
@@ -87,7 +90,7 @@ export class Theatre {
   private lean = { x: 0, y: 0, toX: 0, toY: 0 };
   private eye = { x: 0, y: 6.4, z: 18.5 };
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly sheet: CutSheet, readonly picture: Texture, pages: Texture, name: string, calm: boolean, readonly lines: number) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly sheet: CutSheet, readonly picture: Texture, pages: Texture, play: Play, calm: boolean, readonly lines: number) {
     this.calm = calm;
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.localClippingEnabled = true;
@@ -118,7 +121,7 @@ export class Theatre {
     this.spot.position.set(1.2, 7.5, 11);
     this.scene.add(this.world, this.lamp, this.lamp.target, this.spot, this.spot.target, new AmbientLight('#8a6a48', 0.62));
 
-    this.build = () => PLAYS[name]!(this);
+    this.build = () => play(this);
     this.reset();
   }
 
@@ -170,6 +173,13 @@ export class Theatre {
     for (const { paper, x } of this.scenery) paper.position.x = x * share;
   }
 
+  /** A page of somebody's own book: its words are the scenery. */
+  static async spell(canvas: HTMLCanvasElement, words: string[][], calm: boolean): Promise<Theatre> {
+    const [pages] = await Promise.all([new TextureLoader().loadAsync(art('pages-crow.webp')), document.fonts.load(fontOf(40), words.flat().join(' '))]);
+    const { sheet, picture } = printWords(words);
+    return new Theatre(canvas, sheet, picture, pages, spelled(words), calm, words.length);
+  }
+
   static async open(canvas: HTMLCanvasElement, name: string, calm: boolean, lines: number): Promise<Theatre> {
     const load = new TextureLoader();
     const [sheet, picture, pages] = await Promise.all([
@@ -177,7 +187,7 @@ export class Theatre {
       load.loadAsync(art(`${name}.webp`)),
       load.loadAsync(art(`pages-${SKY[name] ?? name}.webp`)),
     ]);
-    return new Theatre(canvas, sheet, picture, pages, name, calm, lines);
+    return new Theatre(canvas, sheet, picture, pages, PLAYS[name]!, calm, lines);
   }
 
   /** Who listens: the page plays the sounds. */

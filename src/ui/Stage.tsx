@@ -6,7 +6,7 @@ import type { Sounds } from './sounds.js';
 /** Pages that have a paper theatre. Every other page works as before, with light alone. */
 const PLAYS = new Set(['crow', 'storm', 'alice']);
 const playOf = (page: Page) => page.recordedAs ?? page.id;
-export const hasStage = (page: Page) => PLAYS.has(playOf(page));
+export const hasStage = (page: Page) => page.id === 'own' || PLAYS.has(playOf(page));
 
 /** The theatre comes only when the book is open, so the first page stays as light as it was. */
 const load = () => import('../theatre/theatre.js');
@@ -39,7 +39,9 @@ export function Stage({ page, lit, open, lamp, listening, theatre, sounds, onRea
     let gone = false;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     load()
-      .then(({ Theatre }) => Theatre.open(canvas.current!, playOf(page), calm, page.passages.length))
+      .then(({ Theatre, wordsOf }) =>
+        page.id === 'own' ? Theatre.spell(canvas.current!, wordsOf(page), calm) : Theatre.open(canvas.current!, playOf(page), calm, page.passages.length),
+      )
       .then((built) => {
         if (gone) return built.close();
         // The device took its graphics back. The page goes on without them.
