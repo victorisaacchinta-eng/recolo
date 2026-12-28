@@ -135,6 +135,31 @@ test('the letters over a forgotten line go home when it lights, and none is left
   await expect(page.locator('.asleep')).toBeHidden();
 });
 
+/** With the bars of the browser: a small phone, a long one, and an iPhone. The last one is the smallest that we could find. */
+for (const [width, height] of [[360, 640], [360, 740], [390, 780], [360, 560]] as const) {
+  test(`${width} by ${height}: the first screen says what this is, and that there is more`, async ({ browser }) => {
+    for (const lang of ['en', 'te', 'hi'] as const) {
+      const context = await browser.newContext({ baseURL: 'http://localhost:5174', locale: `${lang}-IN`, viewport: { width, height } });
+      const page = await context.newPage();
+      await page.goto('/');
+      await expect(page.locator('.languages')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.start')).toBeInViewport({ ratio: 1 });
+      const further = page.getByRole('button', { name: SAY.others[lang] });
+      for (const name of [SAY.open[lang], SAY.others[lang]]) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.photo-button')).toBeInViewport({ ratio: 1 });
+      // The buttons do not stand on the book.
+      const [book, bar] = await page.evaluate(() => ['.book', '.handy'].map((one) => document.querySelector(one)!.getBoundingClientRect()));
+      expect(book!.bottom).toBeLessThanOrEqual(bar!.top + 1);
+      await further.click();
+      await expect(page.locator('.others')).toBeInViewport({ ratio: 1 });
+      await page.locator('.others button').nth(1).click();
+      await expect(page.locator('.sheet .title')).toHaveText('Down the Rabbit-Hole');
+      await expect(page.locator('.intro h1')).toHaveText(SAY.inEnglish[lang]);
+      await context.close();
+    }
+  });
+}
+
 test('the closed book opens with the keyboard as well', async ({ page }) => {
   for (const key of ['Enter', 'Space']) {
     await page.goto('/');

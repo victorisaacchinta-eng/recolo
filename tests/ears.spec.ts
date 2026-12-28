@@ -150,3 +150,29 @@ test('another app holds the microphone: the page says it, and trying again works
   await expect(page.locator('.state')).toHaveText(EAR.ready.hi);
   await context.close();
 });
+
+test('the page is heard until the book is closed', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: 'http://localhost:5174', locale: 'en-IN' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByRole('button', { name: SAY.open.en }).click();
+  await page.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      (window as { voice?: HTMLMediaElement }).voice = this;
+      return play.call(this);
+    };
+  });
+  const voice = () => page.evaluate(() => { const { voice } = window as { voice?: HTMLAudioElement }; return voice && { file: new URL(voice.src).pathname, quiet: voice.paused, at: voice.currentTime }; });
+  await page.getByRole('button', { name: SAY.listen.en }).click();
+  await expect.poll(async () => (await voice())?.at ?? 0).toBeGreaterThan(0.2);
+  expect(await voice()).toMatchObject({ file: '/voice/page/crow-en.mp3', quiet: false });
+  await page.getByRole('button', { name: SAY.pause.en }).click();
+  expect((await voice())!.quiet).toBe(true);
+  await page.getByRole('button', { name: SAY.listen.en }).click();
+  await expect.poll(async () => (await voice())!.quiet).toBe(false);
+  await page.getByRole('button', { name: SAY.close.en }).click();
+  await expect(page.locator('.table')).toHaveAttribute('data-phase', 'telling');
+  expect((await voice())!.quiet).toBe(true);
+  await context.close();
+});

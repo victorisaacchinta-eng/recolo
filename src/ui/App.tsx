@@ -244,7 +244,8 @@ function Title({ page, ui, short }: { page: Page; ui: Lang; short?: boolean }) {
   if (ui === 'en' || !page.called) return english;
   return (
     <>
-      {page.called[ui]} {!short && <small lang="en">{page.title}</small>}
+      {page.called[ui]}
+      {!short && <small lang="en">{page.title}</small>}
     </>
   );
 }
@@ -277,6 +278,7 @@ const canClose = ({ closed }: View) => closed === undefined || ['again', 'slow',
 /** The closed book under the lamp. The first thing that anybody sees. */
 function Start(side: Side) {
   const { view, t, next } = side;
+  const others = useRef<HTMLDivElement>(null);
   return (
     <>
       <div className="above start">
@@ -292,6 +294,16 @@ function Start(side: Side) {
         <PhotoButton {...side} className="second">
           {t(SAY.fromMyBook)}
         </PhotoButton>
+        {/* On a phone the other pages lie below the screen, so the screen says that they are there. */}
+        <button type="button" className="quiet further" onClick={() => others.current!.scrollIntoView({ behavior: gently(), block: 'center' })}>
+          {t(SAY.others)}
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="m3 5.5 5 5 5-5" />
+          </svg>
+        </button>
+      </div>
+      <div className="further-pages" ref={others}>
+        <OtherPages {...side} />
       </div>
       <p className="small">{t(view.mode === 'practice' ? SAY.practiceIs : SAY.yourVoice)}</p>
     </>
@@ -301,11 +313,16 @@ function Start(side: Side) {
 function Reading(side: Side) {
   const { telling, view, t, next } = side;
   const { closed, page, ui } = view;
-  const spoken = `${page.id}-${view.translated && ui !== 'en' && page.translated ? ui : 'en'}`;
+  const isEnglish = !(view.translated && ui !== 'en' && page.translated);
+  const which = page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : undefined;
+  const spoken = `${page.id}-${isEnglish ? 'en' : ui}`;
   return (
     <>
       <div className="above intro">
-        <h1 tabIndex={-1}>{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
+        <h1 tabIndex={-1}>
+          {which && `${t(which)} `}
+          {t(isEnglish ? SAY.inEnglish : SAY.intro)}
+        </h1>
         {PAGES.includes(page) && <Listen key={spoken} file={`/voice/page/${spoken}.mp3`} t={t} />}
       </div>
       <Hint {...side} />

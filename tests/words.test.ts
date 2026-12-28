@@ -1,5 +1,6 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { OLD_PAGE, PAGES } from '../src/shared/pages.js';
+import { aloud, LANGS, OLD_PAGE, PAGES } from '../src/shared/pages.js';
 import { ANSWERS, SENTENCES } from '../src/shared/recorded.js';
 import { wordings } from '../src/shared/rule.js';
 import { parseOutline } from '../src/server/sarvam.js';
@@ -61,6 +62,11 @@ describe('from a photo to the lines of a page', () => {
     expect(runsOn('In 1857 the Revolt began at Meerut on 10 May. Bahadur Shah Zafar, the last Mughal Emperor, was made its leader in Delhi.')).toBe(true);
     // The driest page of a school book that we could think of.
     expect(runsOn('Photosynthesis takes place in chloroplasts, which contain chlorophyll. Green plants absorb carbon dioxide through stomata, combine it with water and, using sunlight, produce glucose and oxygen.')).toBe(true);
+  });
+
+  test('every page that offers its voice has it, in every language in which it is there', () => {
+    const files = PAGES.flatMap((page) => LANGS.filter((lang) => aloud(page, lang)).map((lang) => `${page.id}-${lang}.mp3`));
+    expect(files.toSorted()).toEqual(readdirSync('public/voice/page').toSorted());
   });
 
   test('page numbers, headers and descriptions of pictures do not count', () => {

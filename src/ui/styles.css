@@ -418,10 +418,12 @@ button:disabled { cursor: default; opacity: 0.55; }
 .languages input:checked + span { color: var(--bright); border-color: var(--bright); }
 .languages input:focus-visible + span { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
 .read-here { align-self: start; margin-top: 1.2rem; }
-.listen { margin-top: 0.7rem; white-space: nowrap; }
+.listen { min-width: 7.5em; margin-top: 0.7rem; white-space: nowrap; }
 .listen svg { width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.02em; fill: currentColor; }
 .others small { display: inline-block; margin-left: 0.35rem; font-size: 0.8125rem; }
 .others { margin-top: 2.2rem; }
+.further { display: none; }
+.further svg { width: 0.9em; height: 0.9em; margin-left: 0.45em; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .others li { margin-top: 0.15rem; }
 
 /* A word that has just been reached by the light */
@@ -549,9 +551,10 @@ button:disabled { cursor: default; opacity: 0.55; }
   .start h1 { font-size: clamp(1.6rem, 8.2vw, 3.2rem); line-height: 1.12; }
   :is(:lang(te), :lang(hi)) .start h1 { font-size: clamp(1.6rem, 8vw, 2.9rem); line-height: 1.28; }
   .start p { margin: 0.8rem auto 0; max-width: 22rem; font-size: 1.0625rem; line-height: 1.4; }
-  .table[data-phase='cover'] .book { align-self: center; width: auto; height: clamp(12rem, 100svh - 25.5rem, 27rem); margin: 1.5rem 0 2.4rem; }
+  .table[data-phase='cover'] .book { align-self: center; width: auto; height: clamp(10.5rem, 100svh - 28.2rem, 27rem); margin: 1.5rem 0 2.4rem; }
+  .further { display: block; flex-basis: 100%; margin: -0.15rem 0 -0.35rem; }
   /* Begins below the bar with the buttons, so no line of it is cut in half. */
-  .table[data-phase='cover'] .small { margin: 3.4rem 0 1.4rem; }
+  .further-pages { padding-top: 2.2rem; }
   .small { margin: 1.2rem 0 1.6rem; }
   .margin > .handy, .now > .handy {
     order: 3;
@@ -587,6 +590,9 @@ button:disabled { cursor: default; opacity: 0.55; }
   .recorded li:nth-child(n + 3) { display: none; }
 }
 
+/* A tablet shows the other pages without scrolling. */
+@media (max-width: 60rem) and (min-height: 58rem) { .further { display: none; } }
+
 /* A phone whose browser shows its bars. Smaller letters, and the whole page still stands on one screen. */
 @media (max-width: 60rem) and (max-height: 45rem) {
   .table:is([data-phase='telling'], [data-phase='question']) .name { display: none; }
@@ -602,6 +608,10 @@ button:disabled { cursor: default; opacity: 0.55; }
   .now > .handy, .margin > .handy { padding-top: 0.65rem; }
 }
 @media (max-width: 60rem) and (max-height: 38rem) {
+  .table[data-phase='cover'] .lamp { --drop: 5.5rem; --shade: 6.6rem; }
+  .start { margin-top: 2.75rem; }
+  .start p { margin-top: 0.6rem; }
+  .table[data-phase='cover'] .book { margin-top: 1.1rem; }
   .table[data-stage='true'] .text { font-size: 0.875rem; line-height: 1.42; }
   .table[data-stage='true'] .sheet { padding-block: 0.5rem 0.55rem; }
   .table[data-phase='reading'] .text { font-size: 1rem; line-height: 1.45; }

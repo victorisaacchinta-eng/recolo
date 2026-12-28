@@ -45,7 +45,7 @@ The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 - **Sarvam 105B** says what each line of it is about and writes the questions in three languages. It never writes the words of the page, they always come from the photo.
 - **Saaras** hears you. You do not have to say which language you speak, and you can mix them.
 - **Prism** judges every sentence.
-- **Bulbul** asks the questions aloud.
+- **Bulbul** asks the questions aloud. It has also read our own pages aloud once, for people who would rather listen. Those sound files lie ready in `public/voice/page`.
 
 All five have answered with a real key since 25 December. The first sentence typed in Telugu on the live page came back with 97 for the line it told and at most 4 for the six others.
 
