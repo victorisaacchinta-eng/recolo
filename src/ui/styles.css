@@ -221,7 +221,8 @@ h1:focus { outline: none; }
 .cover { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; transform: translateZ(1px) rotateY(-180deg); pointer-events: none; }
 .cloth, .verso { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 /* The boards of a real book stand out a little over its pages. Not on the right: the browser would cut the cover where the edge begins. */
-.cloth { inset: -3px 0; background: url('/cover.webp') 0 0 / 100% 100%; border-radius: 1px 3px 3px 1px; }
+/* Without overflow Chrome forgets the lower part of the cover once its upper part has left the screen, because of the stencil in it. */
+.cloth { inset: -3px 0; overflow: hidden; background: url('/cover.webp') 0 0 / 100% 100%; border-radius: 1px 3px 3px 1px; }
 /* Open: the inside is seen. Shut: the cloth. */
 .cloth { visibility: hidden; }
 .table:is([data-phase='cover'], [data-phase='telling'], [data-phase='question']) .cloth { visibility: inherit; }
