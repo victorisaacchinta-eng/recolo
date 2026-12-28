@@ -42,6 +42,8 @@ export const SAY = {
   language: { en: 'Language', te: 'భాష', hi: 'भाषा' },
   readHere: { en: '', te: 'ఈ పేజీని తెలుగులో చదవండి', hi: 'यह पन्ना हिन्दी में पढ़िए' },
   readEnglish: { en: '', te: 'ఇంగ్లీష్‌లో చదవండి', hi: 'अंग्रेज़ी में पढ़िए' },
+  listen: { en: 'Listen to the page', te: 'ఈ పేజీ వినండి', hi: 'यह पन्ना सुनिए' },
+  pause: { en: 'Pause', te: 'ఆపండి', hi: 'रोकिए' },
   fromMyBook: { en: 'Use my own book', te: 'నా పుస్తకం', hi: 'मेरी किताब' },
   oldPage: { en: 'No book here? Take this old page', te: 'పుస్తకం దగ్గర లేదా? ఈ పాత పేజీ తీసుకోండి', hi: 'किताब पास नहीं है? यह पुराना पन्ना लीजिए' },
   others: { en: 'Or read another page', te: 'లేదా ఇంకో పేజీ చదవండి', hi: 'या कोई और पन्ना पढ़िए' },

@@ -7,6 +7,7 @@ import type { LineLight } from './darkness.js';
 import { Ear, earOf, More } from './Ear.js';
 import { canFilm, keepFilm, keepPicture } from './keep.js';
 import { Lamp } from './Lamp.js';
+import { Listen } from './Listen.js';
 import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
@@ -235,9 +236,17 @@ function PhotoButton({ telling, view, t, children, className }: Side & { childre
   );
 }
 
-/** The title in the language of the reader, if we have it. */
-function Title({ page, ui }: { page: Page; ui: Lang }) {
-  return (ui !== 'en' && page.translated?.[ui].title) || <span lang="en">{page.title}</span>;
+/** The title in the language of the reader. A page that is only there in English says so with its English title. */
+function Title({ page, ui, short }: { page: Page; ui: Lang; short?: boolean }) {
+  const name = ui !== 'en' && page.translated?.[ui].title;
+  if (name) return name;
+  const english = <span lang="en">{page.title}</span>;
+  if (ui === 'en' || !page.called) return english;
+  return (
+    <>
+      {page.called[ui]} {!short && <small lang="en">{page.title}</small>}
+    </>
+  );
 }
 
 function OtherPages({ telling, view, t, except }: Side & { except?: Page | undefined }) {
@@ -292,9 +301,13 @@ function Start(side: Side) {
 function Reading(side: Side) {
   const { telling, view, t, next } = side;
   const { closed, page, ui } = view;
+  const spoken = `${page.id}-${view.translated && ui !== 'en' && page.translated ? ui : 'en'}`;
   return (
     <>
-      <h1 className="above" tabIndex={-1}>{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
+      <div className="above intro">
+        <h1 tabIndex={-1}>{t(page.id === 'own' ? SAY.yourPage : page.id === 'old' ? SAY.oldPageIs : SAY.intro)}</h1>
+        {PAGES.includes(page) && <Listen key={spoken} file={`/voice/page/${spoken}.mp3`} t={t} />}
+      </div>
       <Hint {...side} />
       {closed && (
         <p className="hint" role="alert">
@@ -650,7 +663,7 @@ function End({ theatre, sounds, ...side }: Side & { theatre: RefObject<Theatre |
       <div className="handy">
         {missing === 0 ? (
           <button type="button" className="main" onClick={() => telling.choosePage(nextPage.id)}>
-            {t(SAY.next)} <Title page={nextPage} ui={view.ui} />
+            {t(SAY.next)} <Title page={nextPage} ui={view.ui} short />
           </button>
         ) : (
           <button type="button" className="main" onClick={next}>

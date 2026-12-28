@@ -516,6 +516,17 @@ describe('questions read aloud', () => {
     }
     expect((await ask((await close()).body.ticket)).status).toBe(400);
   });
+
+  test('a whole page for the sound file: only for us, and only where the page is there in this language', async () => {
+    await store.run('SET', `recolo:link:${link}`, 'us');
+    const ours = (await close('crow', {}, link)).body.ticket;
+    const text = await (await ask(ours, { whole: true })).text();
+    expect(text).toMatch(/^కాకి, కుండ\. ఆ రోజు ఎండ బాగా ఉంది\..*ఎగిరిపోయింది\.$/);
+    const alice = (await close('alice', {}, link)).body.ticket;
+    expect((await ask(alice, { whole: true })).status).toBe(400);
+    expect((await ask(alice, { whole: true, lang: 'en', speaker: VOICES.en[0] })).status).toBe(200);
+    expect((await ask((await close()).body.ticket, { whole: true })).status).toBe(400);
+  });
 });
 
 describe('nothing slips out', () => {

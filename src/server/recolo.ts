@@ -1,5 +1,5 @@
 import type { Mode, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../shared/api.js';
-import { LANGS, OLD_PAGE, pageById, type Lang, type Page } from '../shared/pages.js';
+import { aloud, LANGS, OLD_PAGE, pageById, type Lang, type Page } from '../shared/pages.js';
 import { isTooShort } from '../shared/rule.js';
 import { FEWEST_WORDS, isLatin, langOf, linesOf, pageFrom, proseOf, runsOn, snippetsOf, type Outline } from '../shared/text.js';
 import type { Trouble } from '../shared/words.js';
@@ -407,12 +407,13 @@ export function tell(world: World, request: Request): Promise<Response> {
 /**
  * POST /api/say: reads one of the questions aloud. For a page from somebody's
  * own book everybody may ask. The questions of our own pages were spoken
- * before, so there it is only for us. It never reads a text that somebody sends.
+ * before, so there it is only for us, and only we can ask for one of our whole
+ * pages, once, for the sound file. It never reads a text that somebody sends.
  */
 export function say(world: World, request: Request): Promise<Response> {
   return guarded(world, () => 'ask', async () => {
     mustBeOurPage(request);
-    const fields = await readJson(request, ['ticket', 'own', 'idea', 'lang', 'shy', 'speaker']);
+    const fields = await readJson(request, ['ticket', 'own', 'idea', 'lang', 'shy', 'speaker', 'whole']);
     const lang = field.lang(fields.lang);
     const { mode, settings } = await modeOf(world);
     if (mode !== 'live') throw new Problem('lamp-out');
@@ -423,7 +424,8 @@ export function say(world: World, request: Request): Promise<Response> {
 
     const { idea, shy } = field.answering({ idea: fields.idea, shy: fields.shy }, page.passages.length)!;
     const passage = page.passages[idea]!;
-    const text = (shy ? passage.shyQuestion?.question : passage.question)?.[lang];
+    const question = (shy ? passage.shyQuestion?.question : passage.question)?.[lang];
+    const text = fields.whole === true ? (ticket.purse === 'us' && page.id !== 'own' ? aloud(page, lang) : undefined) : question;
     const speaker = fields.speaker === undefined ? VOICES[lang][0] : VOICES[lang].find((one) => one === fields.speaker);
     if (!text || !speaker) throw new Problem('refused');
     const refusal = await pay(world.counter!, settings!, ticket, { letters: text.length }, world.now());

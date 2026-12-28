@@ -32,6 +32,8 @@ export interface Page {
   keyterms: string[];
   /** The same page for people who read Telugu or Hindi. The ideas stay the same, so the judging does too. */
   translated?: Record<'te' | 'hi', { title: string; credit: string; texts: string[] }>;
+  /** A page that is only there in English. This is what it is called in our lists, so that everybody knows what waits there. */
+  called?: Record<'te' | 'hi', string>;
   /** Practice mode plays the numbers that were recorded for this other page. */
   recordedAs?: string;
 }
@@ -231,6 +233,7 @@ export const PAGES: readonly Page[] = [
     id: 'alice',
     title: 'Down the Rabbit-Hole',
     credit: 'Lewis Carroll, Alice’s Adventures in Wonderland, 1865',
+    called: { te: 'కుందేలు బొరియలోకి', hi: 'खरगोश के बिल में' },
     keyterms: ['Alice', 'sister', 'book', 'pictures', 'daisy', 'daisies', 'White Rabbit', 'ఆలిస్', 'కుందేలు', 'అక్క', 'ऐलिस', 'खरगोश'],
     passages: [
       {
@@ -315,6 +318,12 @@ export const OLD_PAGE: Page = {
     ][line]!,
   })),
 };
+
+/** One of our pages as it is read aloud, the title first. Not every page is there in every language. */
+export function aloud(page: Page, lang: Lang): string | undefined {
+  const { title, texts } = lang === 'en' ? { title: page.title, texts: page.passages.map((one) => one.text) } : (page.translated?.[lang] ?? {});
+  return title && texts && [/[.?!]$/.test(title) ? title : `${title}.`, ...texts].join(' ');
+}
 
 export function pageById(id: unknown): Page | undefined {
   return id === OLD_PAGE.id ? OLD_PAGE : PAGES.find((page) => page.id === id);

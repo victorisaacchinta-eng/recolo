@@ -338,7 +338,6 @@ h1:focus { outline: none; }
 .photo img { display: block; max-width: 100%; max-height: min(46rem, calc(100svh - 7rem)); }
 .reading-light { position: absolute; inset: 0; background: rgb(27 18 9 / 0.5); opacity: 0; transition: opacity 500ms var(--ease-out); }
 .photo:is([data-state='looking'], [data-state='reading']) .reading-light { opacity: 1; }
-.photo[data-state='refused'] .reading-light { opacity: 0.7; }
 /* The lamp goes over the page, from the first line to the last. */
 .photo:is([data-state='looking'], [data-state='reading']) .reading-light {
   mask-image: linear-gradient(#000 40%, transparent 48%, transparent 52%, #000 60%);
@@ -419,6 +418,9 @@ button:disabled { cursor: default; opacity: 0.55; }
 .languages input:checked + span { color: var(--bright); border-color: var(--bright); }
 .languages input:focus-visible + span { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
 .read-here { align-self: start; margin-top: 1.2rem; }
+.listen { margin-top: 0.7rem; white-space: nowrap; }
+.listen svg { width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.02em; fill: currentColor; }
+.others small { display: inline-block; margin-left: 0.35rem; font-size: 0.8125rem; }
 .others { margin-top: 2.2rem; }
 .others li { margin-top: 0.15rem; }
 
@@ -519,7 +521,10 @@ button:disabled { cursor: default; opacity: 0.55; }
   .at-work { text-align: center; }
   /* In the dark the thumb and the eyes are at the bottom, so everything that is said stands there. */
   .table:is([data-phase='telling'], [data-phase='question']) .above { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-  h1.above, .table[data-phase='photo'] .above:not(.at-work) h1 { font-size: 1.1875rem; line-height: 1.32; }
+  .intro h1, .table[data-phase='photo'] .above:not(.at-work) h1 { font-size: 1.1875rem; line-height: 1.32; }
+  /* The way to listen stands behind the last word, so it takes no line away from the page. */
+  .intro h1 { display: inline; margin-right: 0.7rem; }
+  .intro .listen { margin: 0; padding: 0; }
   .result { font-size: 1.375rem; margin-bottom: 0.25rem; }
   .prompt { font-size: 1.1875rem; }
   .sheet { min-height: 0; padding: 1.75rem 1.6rem 1.25rem; }
