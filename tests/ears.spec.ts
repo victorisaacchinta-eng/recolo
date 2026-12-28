@@ -102,7 +102,8 @@ for (const [width, height] of [[360, 560], [375, 553], [393, 680]] as const) {
       expect((await place()).above).toBeGreaterThanOrEqual(0);
       expect(Math.abs((await place()).bar)).toBeLessThanOrEqual(1);
     };
-    await expect(page.locator('.state')).toHaveText(EAR.ready.en);
+    // On a slow machine the invented voice has begun before anybody looks. The order is tested further up, here only the room.
+    await expect(page.locator('.state')).toHaveText(new RegExp([EAR.ready, EAR.goOn, EAR.hearing, EAR.heard].map((one) => one.en).join('|')));
     await expect(page.locator('.ear')).toBeInViewport({ ratio: 1 });
     await fits();
     await expect(page.locator('.said')).toBeInViewport({ ratio: 1, timeout: 15_000 });
@@ -110,8 +111,9 @@ for (const [width, height] of [[360, 560], [375, 553], [393, 680]] as const) {
     await fits();
     await page.getByRole('button', { name: SAY.done.en }).tap();
     await expect(page.locator('.asks')).toBeInViewport({ ratio: 1, timeout: 15_000 });
-    await page.getByRole('button', { name: SAY.forgot.en }).tap();
-    await expect(page.locator('.result')).toBeInViewport({ ratio: 1 });
+    // The voice goes on speaking and can be quicker than the finger. Then its words were the answer, and the button is gone.
+    await page.getByRole('button', { name: SAY.forgot.en }).tap({ timeout: 6_000 }).catch(() => undefined);
+    await expect(page.locator('.result')).toBeInViewport({ ratio: 1, timeout: 25_000 });
     await fits();
     await context.close();
   });

@@ -115,7 +115,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
     return () => clearTimeout(later);
   }, [wantsStage]);
 
-  useOneScreen(table, [phase, stands, ui, view.translated, page.id, earOf(view) === 'typing'].join());
+  useOneScreen(table, [phase, stands, ui, view.translated, page.id, earOf(view) === 'typing', view.mode, view.ownLeft === 0].join());
 
   useEffect(() => {
     document.documentElement.lang = ui;
@@ -229,7 +229,8 @@ function PhotoButton({ telling, view, t, children, className }: Side & { childre
     <label className={`photo-button ${className}`}>
       <input type="file" accept="image/*" onChange={chosen} />
       {children}
-      {view.ownLeft !== undefined && <small>{ownLeft(view.ui, view.ownLeft)}</small>}
+      {/* The room is kept while the server is being asked, so the button does not grow under a finger. */}
+      {(view.ownLeft !== undefined || view.mode === 'asking') && <small>{view.ownLeft === undefined ? '\u00a0' : ownLeft(view.ui, view.ownLeft)}</small>}
     </label>
   );
 }
