@@ -37,6 +37,8 @@ Sarvam Prism gives a number for each line: did the speaker say this? Our own cod
 
 On 24 December we typed 82 sentences in Telugu, Hindi, English and mixed into Sarvam's playground and wrote down what Prism answered. 53 lines were really said in them: 50 lit up, 3 were missed, and nothing lit that was not said. We wrote these sentences ourselves, so they do not prove how well it works with other people's voices. The recorded numbers go through the rule again on every change.
 
+Your speech goes to Sarvam in pieces, cut where you breathe. The longer you talk, the shorter a breath is enough, so a sentence is rarely cut in two. On 28 December we typed 26 longer tellings with a wrong sentence in them, or one that is not on the page, and cut them between the sentences in every way, 302 pieces: nothing lit that was not said. One thing stays: who says something, takes a breath and then takes it back, keeps the light.
+
 The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 
 ## What we use from Sarvam

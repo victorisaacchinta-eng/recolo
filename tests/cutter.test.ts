@@ -60,6 +60,20 @@ describe.each([
     expect(cut(sound([[1, 0], [1, 0.3], [0.4, 0], [1, 0.3], [1, 0]], room, around())).pieces).toHaveLength(1);
   });
 
+  test('but it ends a piece that is already long, so nobody is cut off in the middle of a word', () => {
+    const { pieces } = cut(sound([[1, 0], [6, 0.3], [0.45, 0], [6, 0.3], [1, 0]], room, around()));
+    expect(pieces).toHaveLength(2);
+    for (const one of pieces) {
+      expect(one).toBeGreaterThan(6);
+      expect(one).toBeLessThan(7);
+    }
+  });
+
+  test('the longer the piece, the shorter the breath', () => {
+    expect(cut(sound([[1, 0], [6, 0.3], [0.3, 0], [2, 0.3], [1, 0]], room, around())).pieces).toHaveLength(1);
+    expect(cut(sound([[1, 0], [9, 0.3], [0.35, 0], [2, 0.3], [1, 0]], room, around())).pieces).toHaveLength(2);
+  });
+
   test('silence is never sent', () => {
     expect(cut(sound([[20, 0]], room, around()))).toMatchObject({ pieces: [], starts: 0 });
   });

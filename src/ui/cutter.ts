@@ -11,7 +11,13 @@ const FRAME = RATE / 50;
 const SMOOTH = 5;
 const frames = (seconds: number) => Math.round(seconds * 50);
 
-const PAUSE = frames(0.7);
+/**
+ * How long somebody has to be quiet until a piece ends. Who speaks fluently
+ * stops for a third of a second between two sentences, and a piece that grows
+ * to twelve seconds is cut in the middle of a word. So the longer it gets, the
+ * shorter a breath is enough.
+ */
+const pauseFor = (length: number) => (length < frames(5) ? frames(0.7) : length < frames(8) ? frames(0.34) : frames(0.22));
 const BEFORE = frames(0.3);
 const AFTER = frames(0.25);
 const LONGEST = frames(12);
@@ -121,8 +127,8 @@ export class Cutter {
     } else {
       this.quiet += 1;
     }
-    if (this.quiet >= PAUSE) this.finish(this.kept.length - this.quiet + AFTER);
-    else if (this.kept.length >= LONGEST) this.finish(this.quietestNearTheEnd());
+    if (this.quiet >= pauseFor(this.kept.length)) this.finish(this.kept.length - this.quiet + AFTER);
+    else if (this.kept.length >= LONGEST) this.finish(this.quietestNearTheEnd(), true);
   }
 
   private roomLevel(): number {
@@ -139,11 +145,10 @@ export class Cutter {
     return best + 1;
   }
 
-  private finish(end: number): void {
+  private finish(end: number, goesOn = false): void {
     const piece = this.kept.slice(0, end);
     const left = this.kept.slice(end);
     const enough = this.voiced >= SHORTEST_VOICE;
-    const goesOn = this.quiet < PAUSE && left.length > 0;
     this.kept = left;
     this.start();
     if (goesOn) {
