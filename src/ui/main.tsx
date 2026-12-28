@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { LANGS, type Lang } from '../shared/pages.js';
 import { Ears } from './ears.js';
+import { level } from './level.js';
 import { preparePhoto } from './photo.js';
 import { server } from './server.js';
 import { Sounds } from './sounds.js';
@@ -28,8 +29,7 @@ const telling = new Telling(
         audio.onerror = () => done();
         audio.play().catch(() => done());
       }),
-    // Straight to the pencil line, so the page is not drawn anew fifty times a second.
-    loudness: (value) => document.documentElement.style.setProperty('--loud', value.toFixed(2)),
+    loudness: level.hear,
     photo: preparePhoto,
     oldPhoto: async () => {
       const reply = await fetch('/old-page.webp');

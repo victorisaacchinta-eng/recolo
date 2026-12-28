@@ -7,6 +7,8 @@
  */
 const SCALE = 0.25;
 const DARK = '#392b1e';
+/** The dark is not the same everywhere: warm where the stage stands behind the page, and then it runs out into the table. */
+const NIGHT = [[0, '#6b4a28'], [0.38, '#432f1c'], [0.72, '#291c10'], [1, '#1d140b']] as const;
 /** The colour of the lamp where it has just arrived. A moment later the paper has its own colour. */
 const WARM = '#ffb765';
 
@@ -66,6 +68,7 @@ export class Darkness {
   private frame = 0;
   private width = 0;
   private height = 0;
+  private night: string | CanvasGradient = DARK;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   private quiet = new Set<number>();
@@ -91,6 +94,9 @@ export class Darkness {
     this.boxes = boxes;
     this.canvas.width = Math.ceil(width * SCALE);
     this.canvas.height = Math.ceil(height * SCALE);
+    const night = this.canvas.getContext('2d')!.createRadialGradient(width / 2, height * -0.12, 0, width / 2, height * -0.12, Math.hypot(width * 0.5, height * 1.02));
+    for (const [at, colour] of NIGHT) night.addColorStop(at, colour);
+    this.night = night;
     this.wake();
   }
 
@@ -148,7 +154,7 @@ export class Darkness {
     pen.globalCompositeOperation = 'source-over';
     pen.globalAlpha = 1;
     pen.clearRect(0, 0, this.width + 4, this.height + 4);
-    pen.fillStyle = DARK;
+    pen.fillStyle = this.night;
     pen.globalAlpha = 1 - lamp;
     pen.fillRect(0, 0, this.width + 4, this.height + 4);
 

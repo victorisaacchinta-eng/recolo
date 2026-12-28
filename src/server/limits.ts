@@ -88,6 +88,9 @@ export interface Guest {
 
 export type Refusal = 'your-limit' | 'photo-limit' | 'address-limit' | 'page-limit' | 'voice-rests' | 'lamp-out';
 
+/** Several judges can sit in one office. Their link has an own purse, and that is limit enough. */
+const atOneAddress = (purse: Purse, visitors: number, own: number) => (purse === 'visitors' ? visitors : own * 10);
+
 /** Counts one page for this person. Refuses early when the purse could not carry a whole page. */
 export async function openPage(counter: Counter, settings: Settings, guest: Guest, now: number): Promise<Refusal | undefined> {
   const day = today(now);
@@ -98,7 +101,7 @@ export async function openPage(counter: Counter, settings: Settings, guest: Gues
       key: `recolo:day:${day}:address:${guest.address}`,
       need: 1,
       add: 1,
-      limit: guest.purse === 'us' ? settings.usPages : settings.addressPages,
+      limit: atOneAddress(guest.purse, settings.addressPages, settings[`${guest.purse}Pages`]),
       keepSeconds: DAY_KEPT,
     },
     ...purseLimits(settings, guest.purse, day, pageNeeds, 0),
@@ -107,16 +110,35 @@ export async function openPage(counter: Counter, settings: Settings, guest: Gues
   return blocked === 0 ? 'your-limit' : blocked === 1 ? 'address-limit' : 'lamp-out';
 }
 
-/** Counts a photo of an own page, with everything that is needed to read it. */
-export async function payForPhoto(counter: Counter, settings: Settings, guest: Guest, now: number): Promise<Refusal | undefined> {
-  const day = today(now);
-  const blocked = await take(counter, [
-    { key: `recolo:day:${day}:photos:${guest.id}`, need: 1, add: 1, limit: settings[`${guest.purse}Photos`], keepSeconds: DAY_KEPT },
-    { key: `recolo:day:${day}:photos:${guest.address}`, need: 1, add: 1, limit: guest.purse === 'us' ? settings.usPhotos : settings.addressPhotos, keepSeconds: DAY_KEPT },
+const photosOf = (day: string, who: string) => `recolo:day:${day}:photos:${who}`;
+
+function photoLimits(settings: Settings, guest: Guest, day: string): Limit[] {
+  const own = settings[`${guest.purse}Photos`];
+  return [
+    { key: photosOf(day, guest.id), need: 1, add: 1, limit: own, keepSeconds: DAY_KEPT },
+    { key: photosOf(day, guest.address), need: 1, add: 1, limit: atOneAddress(guest.purse, settings.addressPhotos, own), keepSeconds: DAY_KEPT },
     ...purseLimits(settings, guest.purse, day, COST.photo, COST.photo, 1 - FOR_TYPING),
-  ]);
-  if (blocked === undefined) return undefined;
-  return blocked === 0 ? 'photo-limit' : blocked === 1 ? 'address-limit' : 'lamp-out';
+  ];
+}
+
+/** Counts a photo of an own page, with everything that is needed to read it. Our own pages stay open, whichever limit it was. */
+export async function payForPhoto(counter: Counter, settings: Settings, guest: Guest, now: number): Promise<Refusal | undefined> {
+  return (await take(counter, photoLimits(settings, guest, today(now)))) === undefined ? undefined : 'photo-limit';
+}
+
+/** How many photos this person can still send today. The page says so before somebody takes one. */
+export async function photosLeft(counter: Counter, settings: Settings, guest: Guest, now: number): Promise<number> {
+  const limits = photoLimits(settings, guest, today(now));
+  const used = (await counter.run('MGET', ...limits.map((one) => one.key))) as unknown[];
+  return Math.max(0, Math.min(...limits.map((one, i) => Math.floor((one.limit - Number(used[i] ?? 0)) / one.need))));
+}
+
+/** A poster or a page that nobody could read is not held against the person. The purse has paid for it all the same. */
+export async function giveBack(counter: Counter, settings: Settings, day: string, id: string): Promise<void> {
+  const misses = `recolo:day:${day}:misses:${id}`;
+  const times = Number(await counter.run('INCR', misses));
+  await counter.run('EXPIRE', misses, DAY_KEPT);
+  if (times <= settings.freeMisses) await counter.run('DECR', photosOf(day, id));
 }
 
 /** What one call to Sarvam uses: seconds of speech, letters to be read aloud, or neither for typed words. */

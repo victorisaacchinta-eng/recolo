@@ -35,7 +35,7 @@ const PART_OF_VOICE = 0.15;
 export interface CutterEvents {
   onStart?(): void;
   onPiece(samples: Float32Array): void;
-  /** 0 to 1, for the pencil line. */
+  /** 0 to 1, for the pencil strokes. Also before a word is found, so everybody sees that the microphone works. */
   onLoudness?(value: number): void;
 }
 
@@ -98,7 +98,8 @@ export class Cutter {
     this.kept.push(samples);
     if (this.speaking) this.voice = Math.max(this.voice * 0.995, level);
     const loud = this.speaking ? level > Math.max(room * STAY_ABOVE, this.voice * PART_OF_VOICE) : level > room * START_ABOVE;
-    this.events.onLoudness?.(this.speaking ? Math.min(1, level / 0.12) : 0);
+    // The ear feels loudness in steps, not in a straight line. A soft voice has to be seen too.
+    this.events.onLoudness?.(Math.min(1, Math.max(0, Math.sqrt(level / 0.12) * 1.1 - 0.1)));
 
     if (!this.speaking) {
       this.recent = [...this.recent, loud ? 1 : 0].slice(-START_FRAMES);

@@ -7,3 +7,7 @@ export const HEARD = [
   'కాకి తాగేసింది.',
   'తోసింది, కానీ చాలా బరువుగా ఉంది.',
 ];
+
+/** An invented poster, as Sarvam reads it from a photo. */
+export const POSTER =
+  'CODEFEST 2027 24 hour hackathon 12 and 13 March 2027 Main Auditorium, Block C PRIZES First 50,000 Second 25,000 Workshops, games, free food Register before 1 March Coordinators: Ravi, Asha, Imran Scan the code. Entry is free for all students.';

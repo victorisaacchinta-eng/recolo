@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BAD_PHOTO, SAY } from '../src/ui/speech.js';
+import { TROUBLE } from '../src/shared/words.js';
+import { BAD_PHOTO, EAR, SAY } from '../src/ui/speech.js';
 
 /** Practice mode, exactly as it runs without a key. */
 test.use({ baseURL: 'http://localhost:5174', locale: 'en-IN' });
@@ -8,7 +9,8 @@ let trouble: string[];
 test.beforeEach(({ page }) => {
   trouble = [];
   page.on('pageerror', (error) => trouble.push(String(error)));
-  page.on('console', (message) => message.type() === 'error' && trouble.push(message.text()));
+  // Safari does not know this word for the keyboard and says so. It goes on without it.
+  page.on('console', (message) => message.type() === 'error' && !message.text().includes('interactive-widget') && trouble.push(message.text()));
   page.on('dialog', (dialog) => trouble.push(dialog.message()));
 });
 test.afterEach(() => expect(trouble).toEqual([]));
@@ -101,6 +103,81 @@ test('every offered sentence of practice mode works, in every language and on ev
   }
 });
 
+for (const [width, height] of [[320, 500], [360, 560], [393, 680], [820, 1100]] as const) {
+  test(`${width} by ${height}: a tap anywhere on the closed book opens it`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+    const page = await context.newPage();
+    // The middle, the lion, near the corners, and the edge of the pages: people do not aim at a button here.
+    for (const [x, y] of [[0.5, 0.5], [0.14, 0.12], [0.82, 0.1], [0.14, 0.8], [0.97, 0.5]] as const) {
+      await page.goto('/');
+      const book = (await page.locator('.book').boundingBox())!;
+      await page.touchscreen.tap(book.x + book.width * x, book.y + book.height * y);
+      await expect(page.locator('.table')).toHaveAttribute('data-phase', 'reading');
+      await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
+    }
+    await context.close();
+  });
+}
+
+test('the letters over a forgotten line go home when it lights, and none is left in full light', async ({ page }) => {
+  await close(page);
+  const letters = page.locator('.asleep b');
+  await expect(letters.first()).toBeAttached();
+  await expect(page.locator('.asleep')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.asleep b[data-home="true"]')).toHaveCount(0);
+  await type(page, 'కాకి తాగేసింది.');
+  const home = page.locator('.asleep b[data-home="true"]');
+  await expect(home).not.toHaveCount(0);
+  await expect(home.first()).toHaveCSS('opacity', '0');
+  expect(await letters.count()).toBeGreaterThan(await home.count());
+  for (let i = 0; i < 2; i++) await page.locator('.actions .second').click();
+  await expect(page.locator('.table')).toHaveAttribute('data-phase', 'end');
+  await expect(page.locator('.asleep')).toBeHidden();
+});
+
+/** With the bars of the browser: a small phone, a long one, and an iPhone. The last one is the smallest that we could find. */
+for (const [width, height] of [[360, 640], [360, 740], [390, 780], [360, 560]] as const) {
+  test(`${width} by ${height}: the first screen says what this is, and that there is more`, async ({ browser }) => {
+    for (const lang of ['en', 'te', 'hi'] as const) {
+      const context = await browser.newContext({ baseURL: 'http://localhost:5174', locale: `${lang}-IN`, viewport: { width, height } });
+      const page = await context.newPage();
+      await page.goto('/');
+      await expect(page.locator('.languages')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.start')).toBeInViewport({ ratio: 1 });
+      const further = page.getByRole('button', { name: SAY.others[lang] });
+      const under = (one: string) => page.evaluate((one) => document.querySelector(one)!.getBoundingClientRect().bottom - document.querySelector('.handy')!.getBoundingClientRect().top, one);
+      for (const name of [SAY.open[lang], SAY.others[lang]]) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('.photo-button')).toBeInViewport({ ratio: 1 });
+      // The buttons do not stand on the book.
+      expect(await under('.book')).toBeLessThanOrEqual(1);
+      await further.click();
+      await expect(page.locator('.others')).toBeInViewport({ ratio: 1 });
+      await page.locator('.others button').nth(1).click();
+      await expect(page.locator('.sheet .title')).toHaveText('Down the Rabbit-Hole');
+      await expect(page.locator('.intro h1')).toHaveText(SAY.inEnglish[lang]);
+      // The first page is there from its first word to its last.
+      await page.locator('.others button').first().click();
+      await expect(page.locator('.sheet .title')).not.toHaveText('Down the Rabbit-Hole');
+      await expect.poll(() => under('.sheet .text')).toBeLessThanOrEqual(2);
+      await context.close();
+    }
+  });
+}
+
+test('the closed book opens with the keyboard as well', async ({ page }) => {
+  for (const key of ['Enter', 'Space']) {
+    await page.goto('/');
+    const book = page.getByRole('button', { name: SAY.closedBook.en });
+    for (let i = 0; i < 8 && !(await book.evaluate((one) => one === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(book).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.locator('.table')).toHaveAttribute('data-phase', 'reading');
+    await expect(page.locator('.margin h1')).toBeFocused();
+    // Open, it is a page to read and not a button any more.
+    await expect(book).toHaveCount(0);
+  }
+});
+
 test('the closed book opens where it stood, and the lamp is a switch too', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cloth')).toBeVisible();
@@ -133,7 +210,7 @@ test('without motion nothing turns, and everything is still there', async ({ bro
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.start h1')).toHaveText(SAY.promise.en);
+  await expect(page.locator('.start h1')).toHaveText(SAY.todo.en);
   await page.locator('.handy .main').click();
   await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
   await page.locator('.handy .main').click();
@@ -145,7 +222,7 @@ test('typed code stays text', async ({ page }) => {
   await close(page);
   const code = '<img src=x onerror=alert(1)><script>alert(2)</script>';
   await type(page, code);
-  await expect(page.locator('.loose')).toHaveText(code);
+  await expect(page.locator('.said .words')).toHaveText(code);
   await expect(page.locator('.margin img, .margin script')).toHaveCount(0);
 });
 
@@ -172,7 +249,7 @@ test('on a phone the result is the first thing in view', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Close the book' }).click();
   await page.locator('.recorded button').first().click();
-  await expect(page.locator('.notes li')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.said .words')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'I am done' }).click();
   await expect(page.locator('.asks')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'I do not remember' }).click();
@@ -264,6 +341,42 @@ test.describe('a photo of a page', () => {
   });
 });
 
+/** A page that is connected, with an invented server. */
+async function connected(page: Page, left: () => number, refuse: { error: string; status: number }) {
+  const answer = (body: object, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/state', (route) => route.fulfill(answer({ mode: 'live', maySpeak: false, voices: '', ownLeft: left() })));
+  await page.route('**/api/read', (route) => route.fulfill(refuse.status === 429 ? answer({ error: refuse.error }, 429) : answer({ job: 'job' })));
+  await page.route('**/api/page', (route) => route.fulfill(answer({ error: refuse.error }, refuse.status)));
+}
+
+test('a poster is no page: it does not count, and our page is one press away', async ({ page }) => {
+  await connected(page, () => 4, { error: 'no-page', status: 422 });
+  await page.goto('/');
+  await expect(page.locator('.photo-button')).toContainText('4 pages left today');
+  await page.locator('input[type=file]').first().setInputFiles(await photo(page, {}));
+  await expect(page.getByText(SAY.readingTakes.en)).toBeVisible();
+  await expect(page.locator('h1').getByText(TROUBLE['no-page'].en)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(SAY.notCounted.en)).toBeVisible();
+  await page.getByRole('button', { name: SAY.ourPage.en }).click();
+  await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
+  trouble = trouble.filter((one) => !one.includes('422'));
+});
+
+test('after the last photo of the day nobody is asked for another one', async ({ page }) => {
+  let left = 1;
+  await connected(page, () => left, { error: 'photo-limit', status: 429 });
+  await page.goto('/');
+  const file = await photo(page, {});
+  await expect(page.locator('.photo-button')).toContainText('1 page left today');
+  left = 0;
+  await page.locator('input[type=file]').first().setInputFiles(file);
+  await expect(page.locator('h1').getByText(TROUBLE['photo-limit'].en)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await page.getByRole('button', { name: SAY.ourPage.en }).click();
+  await expect(page.getByText(SAY.noneLeft.en)).toBeVisible();
+  trouble = trouble.filter((one) => !one.includes('429'));
+});
+
 test('from the photo of the old page to the whole page lit', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: SAY.oldPage.en }).click();
@@ -296,7 +409,7 @@ test('a phone in Telugu opens in Telugu, and the English page is one press away'
   const context = await browser.newContext({ locale: 'te-IN', viewport: { width: 360, height: 740 } });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.start h1')).toHaveText(SAY.promise.te);
+  await expect(page.locator('.start h1')).toHaveText(SAY.todo.te);
   await page.getByRole('button', { name: SAY.open.te }).click();
   await expect(page.getByRole('heading', { name: 'కాకి, కుండ' })).toBeVisible();
   const other = page.getByRole('button', { name: SAY.readEnglish.te });
@@ -305,7 +418,7 @@ test('a phone in Telugu opens in Telugu, and the English page is one press away'
   await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
 
   await page.getByRole('button', { name: SAY.close.te }).click();
-  await expect(page.getByText(SAY.tell.te)).toBeInViewport();
+  await expect(page.getByText(EAR.practice.te)).toBeInViewport({ ratio: 1 });
   await page.locator('.recorded button').first().click();
   // The moment of the light is never out of sight, however small the phone.
   await expect(page.locator('[data-light=lit]').first()).toBeInViewport({ ratio: 1 });

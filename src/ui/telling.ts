@@ -3,13 +3,12 @@ import { OLD_PAGE, PAGES, questionFor, type Lang, type Page } from '../shared/pa
 import { darkestLine, tidy } from '../shared/rule.js';
 import { RATE } from '../shared/wav.js';
 import { TROUBLE, type Sentence, type Trouble } from '../shared/words.js';
-import type { CutterEvents } from './cutter.js';
 import { join } from './cutter.js';
-import type { NoEars } from './ears.js';
+import type { EarEvents, NoEars } from './ears.js';
 import type { PhotoLook } from './photo.js';
 import { answersFor } from './practice.js';
 import { Refused, type Server } from './server.js';
-import { BAD_PHOTO, NO_EARS, SAY } from './speech.js';
+import { BAD_PHOTO, SAY } from './speech.js';
 
 /** cover: the closed book under the lamp, before anything else. Once open, it only comes back with a new visit. */
 export type Phase = 'cover' | 'photo' | 'reading' | 'telling' | 'question' | 'end';
@@ -41,7 +40,10 @@ export interface View {
   translated: boolean;
   mode: Mode | 'asking';
   maySpeak: boolean;
-  photo: { url: string; state: 'looking' | 'reading' | 'refused' | 'good' } | undefined;
+  /** free: it was no page of a book, and it was not counted. */
+  photo: { url: string; state: 'looking' | 'reading' | 'refused' | 'good'; free?: boolean } | undefined;
+  /** Photos of own pages that are left today. Undefined while nobody knows. */
+  ownLeft: number | undefined;
   /** Lines in the order in which they lit up. */
   lit: readonly number[];
   notes: readonly Note[];
@@ -51,6 +53,12 @@ export interface View {
   speaking: boolean;
   busy: boolean;
   hint: Sentence | undefined;
+  /** Why there is no microphone, although somebody wanted to speak. */
+  missing: NoEars | undefined;
+  /** The microphone is on, but not one word has come. */
+  silent: boolean;
+  /** The question is being read aloud, so the microphone waits. */
+  asks: boolean;
   /** Words are waiting because the internet was too slow. */
   stuck: boolean;
   /** No more pages for now. */
@@ -69,7 +77,7 @@ export interface EarsLike {
 
 export interface Tools {
   server: Server;
-  ears(events: CutterEvents): EarsLike;
+  ears(events: EarEvents): EarsLike;
   /** Plays a question. Ends when the voice is silent again, also if there is no sound. */
   play(voice: string | Blob): Promise<void>;
   loudness(value: number): void;
@@ -86,8 +94,12 @@ type Piece = { text: string; sound?: undefined } | { sound: Float32Array; text?:
 
 const SECOND = 1_000;
 const START_HINT = 6 * SECOND;
+/** Nobody should talk to a page that does not hear them. */
+const SILENT_AFTER = 9 * SECOND;
 const HELP_AFTER = 13 * SECOND;
 const QUESTION_AFTER = 5 * SECOND;
+/** A voice that takes longer comes too late. The question is written on the page anyway. */
+const VOICE_WITHIN = 4_000;
 const ANSWER_WITHIN = 12 * SECOND;
 const SLEEP_AFTER = 60 * SECOND;
 const SLOW_AFTER = 3 * SECOND;
@@ -160,9 +172,13 @@ export class Telling {
       mode: 'asking',
       maySpeak: false,
       photo: undefined,
+      ownLeft: undefined,
       hearing: 'off',
       speaking: false,
       busy: false,
+      missing: undefined,
+      silent: false,
+      asks: false,
       ...nothingSaid,
     };
   }
@@ -202,9 +218,9 @@ export class Telling {
 
   async start(): Promise<void> {
     try {
-      const { mode, maySpeak, voices } = await this.tools.server.state();
+      const { mode, maySpeak, voices, ownLeft } = await this.tools.server.state();
       this.voices = voices;
-      this.show({ mode, maySpeak, closed: mode === 'out' ? 'lamp-out' : undefined });
+      this.show({ mode, maySpeak, ownLeft, closed: mode === 'out' ? 'lamp-out' : undefined });
     } catch {
       // The page can be read without us. Closing the book asks again.
     }
@@ -250,6 +266,15 @@ export class Telling {
     await this.usePhoto(photo, true);
   }
 
+  /** Counted again after every photo. If nobody answers, the number on the button is not changed. */
+  private async countOwn(): Promise<void> {
+    try {
+      this.show({ ownLeft: (await this.tools.server.state()).ownLeft });
+    } catch {
+      // The next photo is refused by the server if there is none left.
+    }
+  }
+
   async usePhoto(source: Blob, isOldPage = false): Promise<void> {
     if (this.isTelling) return;
     this.stop();
@@ -278,13 +303,20 @@ export class Telling {
     const long = setTimeout(() => still() && this.show({ hint: SAY.readingLong }), READING_IS_LONG);
     try {
       const { page, own, shortened } = await this.readPhoto(look.file, still);
+      void this.countOwn();
       if (still()) this.layDown(page!, own, shortened === true);
     } catch (error) {
       if (!still()) return;
-      this.show({
-        photo: { url: look.url, state: 'refused' },
-        hint: TROUBLE[error instanceof Refused ? error.trouble : 'broken'],
-      });
+      // We know what stands on the old page. Nobody who has no book at hand is sent away because it was not read, or because of a limit.
+      if (isOldPage) return this.layDown(OLD_PAGE, undefined, false);
+      const trouble = error instanceof Refused ? error.trouble : 'broken';
+      const before = this.view.ownLeft;
+      await this.countOwn();
+      if (!still()) return;
+      const { ownLeft } = this.view;
+      const free = trouble === 'no-page' && before !== undefined && ownLeft !== undefined && ownLeft >= before;
+      const hint = trouble === 'slow' || trouble === 'busy' ? SAY.photoLate : TROUBLE[trouble];
+      this.show({ photo: { url: look.url, state: 'refused', free }, hint });
     } finally {
       clearTimeout(long);
     }
@@ -297,7 +329,7 @@ export class Telling {
       const reply = await this.tools.server.page(job);
       if (reply.page) return reply;
     }
-    throw new Refused('no-page');
+    throw new Refused('slow');
   }
 
   /** The photo becomes a page in clean type. */
@@ -356,11 +388,11 @@ export class Telling {
 
   private async listen(): Promise<void> {
     const { round } = this;
-    this.show({ hearing: 'starting', hint: undefined });
+    this.show({ hearing: 'starting', hint: undefined, missing: undefined });
     const ears = this.tools.ears({
       onStart: () => {
         this.saidSomething = true;
-        this.show({ speaking: true, hint: undefined });
+        this.show({ speaking: true, silent: false, hint: undefined });
       },
       onPiece: (sound) => {
         this.quietSince = Date.now();
@@ -370,6 +402,7 @@ export class Telling {
         if (this.spokenSeconds >= SPEECH_SECONDS && this.view.phase === 'telling') void this.done();
       },
       onLoudness: this.tools.loudness,
+      onLost: () => this.fallAsleep(),
     });
     this.ears = ears;
     let missing: NoEars | undefined;
@@ -381,7 +414,7 @@ export class Telling {
     if (round !== this.round || this.ears !== ears) return ears.close();
     if (missing) {
       this.ears = undefined;
-      this.show({ hearing: 'off', hint: NO_EARS[missing] });
+      this.show({ hearing: 'off', missing });
       return;
     }
     this.quietSince = this.openSince = Date.now();
@@ -394,7 +427,7 @@ export class Telling {
     this.timer = undefined;
     this.ears?.close();
     this.ears = undefined;
-    this.show({ hearing: 'off', speaking: false });
+    this.show({ hearing: 'off', speaking: false, silent: false, asks: false });
   }
 
   private stop(): void {
@@ -402,12 +435,12 @@ export class Telling {
     this.queue = [];
     this.sending = false;
     this.deafen();
-    this.show({ busy: false, stuck: false });
+    this.show({ busy: false, stuck: false, missing: undefined });
   }
 
   typeInstead(): void {
     this.deafen();
-    this.show({ hint: undefined });
+    this.show({ hint: undefined, missing: undefined });
   }
 
   speakInstead(): Promise<void> {
@@ -425,6 +458,7 @@ export class Telling {
   private tick(): void {
     if (this.view.hearing !== 'on' || this.ears?.isSpeaking || this.sending || this.queue.length > 0) return;
     const quiet = Date.now() - this.quietSince;
+    if (!this.saidSomething && !this.view.silent && Date.now() - this.openSince > SILENT_AFTER) this.show({ silent: true, hint: undefined });
     if (this.view.phase === 'question') {
       if (quiet > ANSWER_WITHIN) this.leaveQuestion();
     } else if (this.view.phase === 'telling') {
@@ -432,7 +466,7 @@ export class Telling {
       else if (Date.now() - this.openSince > SLEEP_AFTER && quiet > SLEEP_AFTER / 2) this.fallAsleep();
       // Somebody who is shy or stuck gets one small question to begin with. Only once.
       else if (!this.newlyLit && !this.helped && quiet > HELP_AFTER) void this.help();
-      else if (!this.saidSomething && quiet > START_HINT && !this.view.hint) this.show({ hint: SAY.start });
+      else if (!this.saidSomething && quiet > START_HINT && !this.view.hint && !this.view.silent) this.show({ hint: SAY.start });
     }
   }
 
@@ -555,9 +589,10 @@ export class Telling {
     });
   }
 
-  private missed(text: string, hint: Sentence = SAY.notHere): void {
+  private missed(text: string, hint: Sentence): void {
     this.misses += 1;
-    this.show({ loose: text, ...(this.misses >= 3 ? { hint } : {}) });
+    // Words that were not found are shown with a note. If there are no words to show, it has to be said at once.
+    this.show({ loose: text, ...(this.misses >= 3 || !text ? { hint } : {}) });
   }
 
   private takeTelling(reply: TellReply): void {
@@ -577,7 +612,7 @@ export class Telling {
     this.before = reply.wait ? words : reply.text;
     this.waits = reply.wait;
     if (reply.wait) this.show({ loose: words, hint: SAY.andThen });
-    else this.missed(words);
+    else this.missed(words, words ? SAY.notHere : TROUBLE.unheard);
   }
 
   /** One word alone is kept until the rest of the sentence comes. */
@@ -620,13 +655,16 @@ export class Telling {
     this.waits = false;
     this.askedForMore = false;
     this.show({ phase: 'question', question: { idea, shy, text: text[lang], lang, last }, hint: undefined, loose: '' });
-    const voice = await this.voiceOf(page, idea, lang, shy);
-    if (round !== this.round || this.view.question?.idea !== idea) return;
-    if (voice) {
-      // While the page asks, it must not hear itself.
+    if (this.view.hearing === 'on' && (this.own || this.voices)) {
+      // The voice takes a second to come. "Listening" would be a lie until then, and while the page asks, it must not hear itself.
       this.ears?.pause();
-      await this.tools.play(voice);
+      this.show({ asks: true });
+      const voice = await Promise.race([this.voiceOf(page, idea, lang, shy), pause(VOICE_WITHIN).then(() => undefined)]);
       if (round !== this.round) return;
+      const still = this.view.question?.idea === idea;
+      if (voice && still) await this.tools.play(voice);
+      if (round !== this.round || (!still && this.view.question)) return;
+      this.show({ asks: false });
       this.ears?.resume();
     }
     this.quietSince = Date.now();
@@ -634,8 +672,7 @@ export class Telling {
 
   /** Our own pages have their questions ready. A question about somebody's own page is spoken now. */
   private async voiceOf(page: Page, idea: number, lang: Lang, shy: boolean): Promise<string | Blob | undefined> {
-    if (this.view.hearing !== 'on') return undefined;
-    if (!this.own) return this.voices ? `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3` : undefined;
+    if (!this.own) return `/voice/${this.voices}/${page.id}-${idea + 1}-${lang}${shy ? '-shy' : ''}.mp3`;
     try {
       return await this.tools.server.say({ ticket: this.ticket, own: this.own, idea, lang, shy });
     } catch {

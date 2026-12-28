@@ -55,6 +55,13 @@ export function tidy(text: string): string {
 export const wordings = {
   idea: (idea: string) =>
     `Judge only the words the speaker said, in any language. Ignore what you know about this story. Did the speaker say, as a fact, that ${idea}? Answer no if it is only implied, asked, guessed or left unfinished.`,
+  /**
+   * For a page of somebody's own book, where nobody could try out the ideas. It
+   * is judged beside the line itself. Ideas written by a model lit 46 of 128
+   * true sentences, this one 52 of 64, and none of the wrong ones.
+   */
+  line: (line: string) =>
+    `Is something that the speaker said, as a fact, supported by this line: "${line.replace(/["“”]/g, "'")}"? A small part is enough. The speaker may use any language and other words and leave out names. Answer no if the line does not say it or says it about somebody else, or if it is only asked, guessed or left unfinished.`,
   gate:
     'Did the speaker finish at least one full statement of fact about the page? Answer no for hesitation, a question, a list of words, a title, or saying they do not remember.',
   answer: (idea: string) =>

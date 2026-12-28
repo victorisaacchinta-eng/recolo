@@ -1,7 +1,12 @@
 import { Cutter, downsample, type CutterEvents } from './cutter.js';
 import workletUrl from './worklet.js?url&no-inline';
 
-export type NoEars = 'not-allowed' | 'not-here';
+export type NoEars = 'not-allowed' | 'in-use' | 'not-here';
+
+export interface EarEvents extends CutterEvents {
+  /** Somebody calls, or the browser takes the microphone away. */
+  onLost?(): void;
+}
 
 /** The microphone. Sound stays in the memory of this page until a piece is sent. */
 export class Ears {
@@ -11,7 +16,7 @@ export class Ears {
   private listening = false;
   private ended = false;
 
-  constructor(events: CutterEvents) {
+  constructor(private readonly events: EarEvents) {
     this.cutter = new Cutter(events);
   }
 
@@ -26,7 +31,8 @@ export class Ears {
       });
     } catch (error) {
       this.close();
-      return error instanceof DOMException && error.name === 'NotAllowedError' ? 'not-allowed' : 'not-here';
+      const name = error instanceof DOMException ? error.name : '';
+      return name === 'NotAllowedError' ? 'not-allowed' : name === 'NotReadableError' || name === 'AbortError' ? 'in-use' : 'not-here';
     }
     // Somebody went on without the microphone while the browser was still asking.
     if (this.ended) {
@@ -40,6 +46,7 @@ export class Ears {
       if (this.listening) this.cutter.feed(downsample(data, context.sampleRate));
     };
     context.createMediaStreamSource(this.stream).connect(ear);
+    for (const track of this.stream.getTracks()) track.onended = () => this.events.onLost?.();
     this.listening = true;
     return undefined;
   }

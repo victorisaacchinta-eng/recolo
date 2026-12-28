@@ -7,6 +7,8 @@ import { CounterDown, counterFrom, type Counter } from '../src/server/counter.js
 import { crash, openBook, ownPage, pulse, read, say as sayAloud, state, tell, VOICES, type World } from '../src/server/recolo.js';
 import { Problem } from '../src/server/problem.js';
 import { sarvam, type Sarvam } from '../src/server/sarvam.js';
+import { OLD_PAGE } from '../src/shared/pages.js';
+import { POSTER } from './heard.js';
 import { redis } from './redis.js';
 
 const store = redis();
@@ -24,10 +26,10 @@ const BLOCKS: Block[] = [
   { tag: 'paragraph', order: 5, text: 'Suddenly he flung down his brush on the floor. He bolted out of the house without even waiting to put on his coat.' },
   { tag: 'page-number', order: 6, text: '7' },
 ];
-const line = (last: number, idea: string) => ({ last, idea, te: 'మోల్ ఏం చేశాడు?', hi: 'मोल ने क्या किया?', en: 'What did the Mole do?' });
+const about1 = (idea: string) => ({ idea, te: 'మోల్ ఏం చేశాడు?', hi: 'मोल ने क्या किया?', en: 'What did the Mole do?' });
 const OUTLINE: Outline = {
   isProse: true,
-  lines: [line(1, 'the Mole was cleaning his home'), line(3, 'he used brooms or a brush'), line(4, 'he threw down his brush'), line(5, 'he ran out without his coat')],
+  lines: ['the Mole was cleaning his home', 'he used brooms', 'he used a brush', 'he threw down his brush', 'he ran out without his coat'].map(about1),
   names: ['Mole', 'మోల్'],
 };
 
@@ -71,6 +73,12 @@ function post(path: string, body: unknown, headers: Record<string, string> = {})
   });
 }
 
+async function look(headers = {}, link = '') {
+  const reply = await state(world, new Request(`https://${HOST}/api/state${link && `?for=${link}`}`, { headers: { host: HOST, 'x-real-ip': '203.0.113.7', ...headers } }));
+  expect(reply.headers.get('set-cookie')).toBeNull();
+  return (await reply.json()) as StateReply;
+}
+
 async function close(page = 'crow', headers = {}, link?: string) {
   const reply = await openBook(world, post('open', { page, ...(link ? { link } : {}) }, headers));
   const cookie = reply.headers.get('set-cookie')?.split(';')[0] ?? '';
@@ -98,7 +106,7 @@ describe('practice mode', () => {
   });
 
   test('works without key and counter, and says that it is practice', async () => {
-    expect(await (await state(world)).json()).toEqual({ mode: 'practice', maySpeak: false, voices: '' } satisfies StateReply);
+    expect(await look()).toEqual({ mode: 'practice', maySpeak: false, voices: '' } satisfies StateReply);
     const { body } = await close();
     expect((await say(body.ticket, { text: 'కాకి తాగేసింది.' })).body).toMatchObject({ lit: [6], unknown: false });
     expect((await say(body.ticket, { text: 'హా, ఏంటి?' })).body).toMatchObject({ lit: [], unknown: false });
@@ -128,7 +136,7 @@ describe('practice mode', () => {
 describe('real calls stop when they should', () => {
   test('nothing is called until somebody switches it on in the counter', async () => {
     await store.run('DEL', 'recolo:settings');
-    expect(await (await state(world)).json()).toMatchObject({ mode: 'practice' });
+    expect(await look()).toMatchObject({ mode: 'practice' });
   });
 
   test('the emergency switch', async () => {
@@ -151,6 +159,7 @@ describe('real calls stop when they should', () => {
   });
 
   test('page six of one person is refused, the next person still gets one', async () => {
+    await store.run('HSET', 'recolo:settings', 'visitorsPages', 5);
     let cookie = '';
     for (let i = 0; i < 5; i++) {
       const page = await close('crow', { cookie });
@@ -162,6 +171,7 @@ describe('real calls stop when they should', () => {
   });
 
   test('forty pages for one address, however many people say they are new', async () => {
+    await store.run('HSET', 'recolo:settings', 'addressPages', 40);
     for (let i = 0; i < 40; i++) expect((await close()).status).toBe(200);
     expect((await close()).body).toEqual({ error: 'address-limit' });
     expect((await close('crow', { 'x-real-ip': '203.0.113.8' })).status).toBe(200);
@@ -179,7 +189,7 @@ describe('real calls stop when they should', () => {
   test('an empty purse of the visitors leaves the judges alone', async () => {
     const link = 'a-long-random-name-for-the-judges';
     await store.run('SET', `recolo:link:${link}`, 'judges');
-    await store.run('SET', 'recolo:day:2026-12-25:visitors', 20_000_000);
+    await store.run('SET', 'recolo:day:2026-12-25:visitors', 60_000_000);
     expect((await close()).body).toEqual({ error: 'lamp-out' });
     const judge = await close('crow', {}, link);
     expect(judge.status).toBe(200);
@@ -189,13 +199,13 @@ describe('real calls stop when they should', () => {
 
   test('the daily total stops everybody', async () => {
     const { body } = await close();
-    await store.run('SET', 'recolo:day:2026-12-25:total', 50_000_000);
+    await store.run('SET', 'recolo:day:2026-12-25:total', 200_000_000);
     expect((await say(body.ticket, { text: 'the crow drank' })).body).toEqual({ error: 'lamp-out' });
   });
 
   test('speaking stops before typing does', async () => {
     const { body } = await close();
-    await store.run('SET', 'recolo:day:2026-12-25:visitors', 18_000_000);
+    await store.run('SET', 'recolo:day:2026-12-25:visitors', 54_000_000);
     expect(await (await tell(world, spoken(body.ticket))).json()).toEqual({ error: 'voice-rests' });
     expect((await say(body.ticket, { text: 'the crow drank' })).body.lit).toEqual([6]);
     expect((await close()).body).toMatchObject({ mode: 'live', maySpeak: false });
@@ -286,14 +296,14 @@ describe('only our own page, only our own fields', () => {
 describe('a page from somebody\'s own book', () => {
   const JPEG = new Uint8Array(2_000).fill(1);
   JPEG.set([0xff, 0xd8, 0xff]);
-  const photo = (bytes = JPEG, headers = {}) =>
-    new Request(`https://${HOST}/api/read`, {
+  const photo = (bytes = JPEG, headers = {}, link = '') =>
+    new Request(`https://${HOST}/api/read${link && `?for=${link}`}`, {
       method: 'POST',
       headers: { host: HOST, origin: `https://${HOST}`, 'x-real-ip': '203.0.113.7', 'content-type': 'application/octet-stream', ...headers },
       body: bytes,
     });
-  const start = async (headers = {}) => {
-    const reply = await read(world, photo(JPEG, headers));
+  const start = async (headers = {}, link = '') => {
+    const reply = await read(world, photo(JPEG, headers, link));
     return { status: reply.status, cookie: reply.headers.get('set-cookie')?.split(';')[0] ?? '', body: (await reply.json()) as ReadReply & { error?: string } };
   };
   const fetchPage = async (job: string) => (await (await ownPage(world, post('page', { job }))).json()) as PageReply & { error?: string };
@@ -302,8 +312,9 @@ describe('a page from somebody\'s own book', () => {
   test('from the photo to a line that lights up', async () => {
     let waits = 2;
     world = { ...world, sarvam: { ...hears, reading: async () => (waits-- > 0 ? undefined : BLOCKS), judge: async (_said, questions) => {
-      expect(questions.idea_2).toContain('that he threw down his brush?');
-      return { gate: 0.98, idea_2: 0.97 };
+      // A page of somebody's own book is judged beside its own words.
+      expect(questions.idea_3).toContain('supported by this line: "Suddenly he flung down his brush on the floor."?');
+      return { gate: 0.98, idea_3: 0.97 };
     } } };
     const { job } = (await start()).body;
     expect(await fetchPage(job)).toEqual({});
@@ -312,13 +323,14 @@ describe('a page from somebody\'s own book', () => {
     expect(page!.title).toBe('The Mole');
     expect(page!.passages.map((one) => one.text)).toEqual([
       'The Mole had been working very hard all the morning, spring-cleaning his little home.',
-      'First with brooms, then with dusters; then on ladders and steps and chairs, with a brush and a pail of whitewash.',
+      'First with brooms, then with dusters; then on ladders and steps and chairs,',
+      'with a brush and a pail of whitewash.',
       'Suddenly he flung down his brush on the floor.',
       'He bolted out of the house without even waiting to put on his coat.',
     ]);
     const { ticket } = await openOwn(own!);
-    const reply = await tell(world, post('tell', { ticket, own, text: 'He threw the brush down', before: '', lang: 'en', dark: [0, 1, 2, 3] }));
-    expect(((await reply.json()) as TellReply).lit).toEqual([2]);
+    const reply = await tell(world, post('tell', { ticket, own, text: 'He threw the brush down', before: '', lang: 'en', dark: [0, 1, 2, 3, 4] }));
+    expect(((await reply.json()) as TellReply).lit).toEqual([3]);
     const aloud = await sayAloud(world, post('say', { ticket, own, idea: 2, lang: 'te', shy: false }));
     expect(await aloud.text()).toBe('మోల్ ఏం చేశాడు?');
   });
@@ -347,22 +359,30 @@ describe('a page from somebody\'s own book', () => {
     expect(reply.body).toMatchObject({ verdict: 'dark', lit: [4] });
   });
 
-  test('the model gets a second try, but only one', async () => {
-    const useless: Outline = { isProse: true, lines: [], names: [] };
-    const outline = vi.fn().mockResolvedValueOnce(useless).mockResolvedValue(OUTLINE);
+  test('the model gets a second try, but only one, and without it there is still a page', async () => {
+    const gaps: Outline = { ...OUTLINE, lines: OUTLINE.lines.map((one, i) => (i === 1 ? undefined : one)) };
+    const outline = vi.fn().mockResolvedValueOnce(gaps).mockResolvedValue(OUTLINE);
     world = { ...world, sarvam: { ...hears, outline } };
-    expect((await fetchPage((await start()).body.job)).page).toBeDefined();
-    outline.mockResolvedValue(useless).mockClear();
+    const first = await fetchPage((await start()).body.job);
+    expect(first.page!.passages[1]!.question.en).toBe('What did the Mole do?');
+    outline.mockRejectedValue(new Problem('no-page')).mockClear();
     world = { ...world, sarvam: { ...hears, outline, startReading: async () => 'job-2' } };
-    expect(await fetchPage((await start()).body.job)).toEqual({ error: 'no-page' });
+    const second = await fetchPage((await start()).body.job);
     expect(outline).toHaveBeenCalledTimes(2);
+    expect(second.page!.passages.map((one) => one.text)).toEqual(first.page!.passages.map((one) => one.text));
+    expect(second.page!.passages[1]!.question.en).toBe('Do you remember what stood here?');
+  });
+
+  test('an empty purse is not hidden behind a plain page', async () => {
+    world = { ...world, sarvam: { ...hears, outline: async () => { throw new Problem('lamp-out', 'credits'); } } };
+    expect(await fetchPage((await start()).body.job)).toEqual({ error: 'lamp-out' });
   });
 
   test('a page that somebody made up or changed is refused', async () => {
     const { own } = await fetchPage((await start()).body.job);
     const { ticket } = await openOwn(own!);
     const [content, seal] = own!.split('.') as [string, string];
-    const changed = Buffer.from(Buffer.from(content, 'base64url').toString().replace('the Mole was cleaning', 'anything I want to ask')).toString('base64url');
+    const changed = Buffer.from(Buffer.from(content, 'base64url').toString().replace('The Mole had been working', 'anything I want to ask')).toString('base64url');
     for (const other of [`${changed}.${seal}`, 'x', undefined]) {
       expect((await openOwn(other as string)).error).toMatch(/again|refused/);
       const reply = await tell(world, post('tell', { ticket, own: other, text: 'a b', before: '', lang: 'en', dark: [0] }));
@@ -372,14 +392,68 @@ describe('a page from somebody\'s own book', () => {
     expect((await openOwn((await start()).body.job)).error).toBe('again');
   });
 
-  test('two photos for one person, and every photo is counted before it is read', async () => {
+  test('every photo is counted before it is read, and the page knows beforehand how many are left', async () => {
+    await store.run('HSET', 'recolo:settings', 'visitorsPhotos', 2);
     const startReading = vi.fn(async () => 'job-1');
     world = { ...world, sarvam: { ...hears, startReading } };
+    expect((await look()).ownLeft).toBe(2);
     const { cookie } = await start();
+    expect((await look({ cookie })).ownLeft).toBe(1);
     expect((await start({ cookie })).status).toBe(200);
+    expect((await look({ cookie })).ownLeft).toBe(0);
     expect(await start({ cookie })).toMatchObject({ status: 429, body: { error: 'photo-limit' } });
     expect(startReading).toHaveBeenCalledTimes(2);
     expect(Number(await store.run('GET', 'recolo:all:visitors'))).toBe(1_120_000);
+  });
+
+  /** Nobody sends these many photos in one evening. Whoever judges Recolo must never stand before a closed door. */
+  test('a judge: forty photos with the link, ten without it, whatever everybody else has used', async () => {
+    const link = 'a-long-random-name-for-the-judges';
+    await store.run('SET', `recolo:link:${link}`, 'judges');
+    expect([(await look()).ownLeft, (await look({}, link)).ownLeft]).toEqual([10, 40]);
+    // Visitors and we have used up everything that is ours for this day.
+    await store.run('SET', 'recolo:day:2026-12-25:visitors', 60_000_000);
+    await store.run('SET', 'recolo:day:2026-12-25:us', 32_000_000);
+    await store.run('SET', 'recolo:day:2026-12-25:total', 92_000_000);
+    expect([(await look()).ownLeft, (await look({}, link)).ownLeft]).toEqual([0, 40]);
+    let cookie = '';
+    for (let i = 0; i < 40; i++) {
+      const one = await start({ cookie }, link);
+      expect(one.status).toBe(200);
+      cookie = one.cookie;
+    }
+    // The next judge at the same address.
+    expect((await start({}, link)).status).toBe(200);
+    expect(await start()).toMatchObject({ status: 429, body: { error: 'photo-limit' } });
+  });
+
+  test('a photo that is no page of a book does not count, five times a day', async () => {
+    let job = 0;
+    world = { ...world, sarvam: { ...hears, startReading: async () => `job-${++job}`, outline: async () => ({ ...OUTLINE, isProse: false }) } };
+    let cookie = '';
+    const left: (number | undefined)[] = [];
+    for (let i = 0; i < 7; i++) {
+      const one = await start({ cookie });
+      cookie = one.cookie;
+      // Asking twice gives it back once.
+      for (let again = 0; again < 2; again++) expect(await fetchPage(one.body.job)).toEqual({ error: 'no-page' });
+      left.push((await look({ cookie })).ownLeft);
+    }
+    expect(left).toEqual([10, 10, 10, 10, 10, 9, 8]);
+    // The purse has paid for every one of them.
+    expect(Number(await store.run('GET', 'recolo:all:visitors'))).toBe(7 * 560_000);
+  });
+
+  test('a photo that never reached Sarvam does not count, and neither does the old page that lies ready', async () => {
+    world = { ...world, sarvam: { ...hears, startReading: async () => { throw new Problem('busy'); } } };
+    const first = await read(world, photo());
+    expect(await first.json()).toEqual({ error: 'busy' });
+    const old = OLD_PAGE.passages.map((one) => one.text).join(' ');
+    world = { ...world, sarvam: { ...hears, reading: async () => [{ tag: 'paragraph', order: 1, text: `DOWN THE RABBIT-HOLE. ${old}` }] } };
+    const { cookie, body } = await start();
+    expect((await look({ cookie })).ownLeft).toBe(9);
+    expect((await fetchPage(body.job)).page).toBeDefined();
+    expect((await look({ cookie })).ownLeft).toBe(10);
   });
 
   test('one photo gives one page, not a hundred', async () => {
@@ -402,8 +476,9 @@ describe('a page from somebody\'s own book', () => {
 
   test.each<[string, Partial<Sarvam>]>([
     ['a bill', { outline: async () => ({ ...OUTLINE, isProse: false }) }],
+    ['a page in Hindi', { reading: async () => [{ tag: 'paragraph', order: 1, text: 'यह कहानी एक छोटे गाँव की है जहाँ एक बूढ़ा किसान रहता था। '.repeat(6) }] }],
+    ['a poster', { reading: async () => [{ tag: 'paragraph', order: 1, text: POSTER }] }],
     ['hardly any words', { reading: async () => BLOCKS.slice(0, 2) }],
-    ['a useless answer of the model', { outline: async () => ({ isProse: true, lines: [line(9, 'x')], names: [] }) }],
     ['a photo that cannot be read', { reading: async () => { throw new Problem('no-page'); } }],
   ])('%s: the page says kindly what it can read', async (_name, other) => {
     world = { ...world, sarvam: { ...hears, ...other } };
@@ -433,13 +508,24 @@ describe('questions read aloud', () => {
   test('only for us, only our own questions, only our voices', async () => {
     await store.run('SET', `recolo:link:${link}`, 'us');
     const ours = (await close('crow', {}, link)).body.ticket;
-    expect(await (await ask(ours)).text()).toBe('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేసింది?');
+    expect(await (await ask(ours)).text()).toBe('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?');
     expect(await (await ask(ours, { shy: true })).text()).toBe('కాకి మొదట ఏం ప్రయత్నించింది?');
     expect(Number(await store.run('GET', 'recolo:all:us'))).toBeGreaterThan(100_000);
     for (const more of [{ text: 'anything' }, { speaker: 'other' }, { idea: 0, shy: true }, { idea: 9 }]) {
       expect((await ask(ours, more)).status, JSON.stringify(more)).toBe(400);
     }
     expect((await ask((await close()).body.ticket)).status).toBe(400);
+  });
+
+  test('a whole page for the sound file: only for us, and only where the page is there in this language', async () => {
+    await store.run('SET', `recolo:link:${link}`, 'us');
+    const ours = (await close('crow', {}, link)).body.ticket;
+    const text = await (await ask(ours, { whole: true })).text();
+    expect(text).toMatch(/^కాకి, కుండ\. ఆ రోజు ఎండ బాగా ఉంది\..*ఎగిరిపోయింది\.$/);
+    const alice = (await close('alice', {}, link)).body.ticket;
+    expect((await ask(alice, { whole: true })).status).toBe(400);
+    expect((await ask(alice, { whole: true, lang: 'en', speaker: VOICES.en[0] })).status).toBe(200);
+    expect((await ask((await close()).body.ticket, { whole: true })).status).toBe(400);
   });
 });
 

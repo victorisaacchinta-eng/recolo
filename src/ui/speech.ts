@@ -5,32 +5,32 @@ import type { PhotoProblem } from './look.js';
 
 /** Everything the page says when all is well. It speaks the language that was chosen. */
 export const SAY = {
-  promise: {
-    en: 'Every line you remember lights up.',
-    te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది.',
-    hi: 'जो याद रहेगा, वह रोशन हो जाएगा।',
+  /** First what to do, then what happens. The other way round nobody new could tell what this is. */
+  todo: {
+    en: 'Read\u00a0a\u00a0page. Close\u00a0it. Say\u00a0what\u00a0you\u00a0remember.',
+    te: 'పేజీ చదవండి. మూయండి. గుర్తున్నది చెప్పండి.',
+    hi: 'पन्ना पढ़िए। बंद कीजिए। जो याद है, बोलिए।',
   },
-  how: {
-    en: 'Read a page, close the book, and tell it back in Telugu, Hindi or English.',
-    te: 'పేజీ చదవండి, పుస్తకం మూయండి, తెలుగులో మీ మాటల్లో చెప్పండి.',
-    hi: 'पन्ना पढ़िए, किताब बंद कीजिए और हिन्दी में अपने शब्दों में सुनाइए।',
+  promise: {
+    en: 'Every line you remember lights\u00a0up. Speak Telugu, Hindi or English.',
+    te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది. తెలుగులో మాట్లాడండి.',
+    hi: 'जो\u00a0पंक्ति\u00a0याद\u00a0आए,\u00a0वह\u00a0रोशन\u00a0हो\u00a0जाएगी। हिन्दी\u00a0में\u00a0बोलिए।',
   },
   open: { en: 'Open the book', te: 'పుస్తకం తెరవండి', hi: 'किताब खोलिए' },
+  closedBook: { en: 'The red book. Press it, and it opens.', te: 'ఎర్ర పుస్తకం. నొక్కితే తెరుచుకుంటుంది.', hi: 'लाल किताब। दबाइए, तो खुल जाएगी।' },
   intro: {
-    en: 'Read it, close it, and tell it back in Telugu, Hindi or English.',
-    te: 'చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
-    hi: 'पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
+    en: 'Read this page. Then close the book and say what you remember.',
+    te: 'ఈ పేజీ చదవండి. తర్వాత పుస్తకం మూసి, గుర్తున్నది చెప్పండి.',
+    hi: 'यह पन्ना पढ़िए। फिर किताब बंद करके, जो याद है, बोलिए।',
   },
-  yourPage: {
-    en: 'This is your page. Read it, close it, and tell it back in Telugu, Hindi or English.',
-    te: 'ఇది మీ పేజీ. చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
-    hi: 'यह आपका पन्ना है। पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
+  /** Over every page that stands there in English. People expected the page itself in their language. */
+  inEnglish: {
+    en: 'Read it in English. Then close it and tell it in Telugu, Hindi or English.',
+    te: 'ఇంగ్లీష్‌లో చదవండి. తర్వాత పుస్తకం మూసి, తెలుగులో చెప్పండి.',
+    hi: 'अंग्रेज़ी में पढ़िए। फिर किताब बंद करके, हिन्दी में बताइए।',
   },
-  oldPageIs: {
-    en: 'The same page in clean letters. Read it, close it, and tell it back in Telugu, Hindi or English.',
-    te: 'అదే పేజీ, స్పష్టమైన అక్షరాల్లో. చదవండి, మూయండి, మీ మాటల్లో చెప్పండి.',
-    hi: 'वही पन्ना, साफ़ अक्षरों में। पढ़िए, बंद कीजिए और अपने शब्दों में सुनाइए।',
-  },
+  yourPage: { en: 'This is your page.', te: 'ఇది మీ పేజీ.', hi: 'यह आपका पन्ना है।' },
+  oldPageIs: { en: 'The same page in clean letters.', te: 'అదే పేజీ, స్పష్టమైన అక్షరాల్లో.', hi: 'वही पन्ना, साफ़ अक्षरों में।' },
   firstPart: {
     en: 'It was long, so I took the first part.',
     te: 'పేజీ పెద్దగా ఉంది, అందుకే మొదటి భాగం తీసుకున్నాను.',
@@ -40,8 +40,12 @@ export const SAY = {
   language: { en: 'Language', te: 'భాష', hi: 'भाषा' },
   readHere: { en: '', te: 'ఈ పేజీని తెలుగులో చదవండి', hi: 'यह पन्ना हिन्दी में पढ़िए' },
   readEnglish: { en: '', te: 'ఇంగ్లీష్‌లో చదవండి', hi: 'अंग्रेज़ी में पढ़िए' },
+  listen: { en: 'Listen', te: 'వినండి', hi: 'सुनिए' },
+  pause: { en: 'Pause', te: 'ఆపండి', hi: 'रोकिए' },
   fromMyBook: { en: 'Use my own book', te: 'నా పుస్తకం', hi: 'मेरी किताब' },
   oldPage: { en: 'No book here? Take this old page', te: 'పుస్తకం దగ్గర లేదా? ఈ పాత పేజీ తీసుకోండి', hi: 'किताब पास नहीं है? यह पुराना पन्ना लीजिए' },
+  /** Behind a title of ours in the list, so that the English one beside it does not look forgotten. */
+  englishPage: { en: 'English page:', te: 'ఇంగ్లీష్ పేజీ:', hi: 'अंग्रेज़ी पन्ना:' },
   others: { en: 'Or read another page', te: 'లేదా ఇంకో పేజీ చదవండి', hi: 'या कोई और पन्ना पढ़िए' },
   practice: { en: 'Practice', te: 'ప్రాక్టీస్', hi: 'अभ्यास' },
   practiceIs: {
@@ -52,13 +56,10 @@ export const SAY = {
   yourVoice: {
     en: 'Your voice and your photo go to Sarvam AI to be understood. Recolo saves no voice, no photo and no text. Sarvam may keep a photo for up to 45 days.',
     te: 'మీ గొంతు, మీ ఫోటో అర్థం చేసుకోవడానికి Sarvam AI కి వెళ్తాయి. Recolo గొంతును, ఫోటోను, మాటలను దాచుకోదు. Sarvam ఫోటోను 45 రోజుల వరకు ఉంచుకోవచ్చు.',
-    hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती है। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
+    hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती हैं। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
   },
 
   tell: { en: 'Tell me what you remember.', te: 'గుర్తున్నది చెప్పండి.', hi: 'जो याद है, सुनाइए।' },
-  listening: { en: 'Listening.', te: 'వింటున్నాను.', hi: 'सुनाइए, सब सुनाई दे रहा है।' },
-  goOn: { en: 'Go on.', te: 'చెప్పండి.', hi: 'आगे बताइए।' },
-  allow: { en: 'Allow the microphone, please.', te: 'మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.', hi: 'माइक्रोफ़ोन की अनुमति दीजिए।' },
   start: {
     en: 'Start anywhere. One small thing is enough.',
     te: 'ఎక్కడి నుంచైనా మొదలుపెట్టండి. ఒక్క చిన్న విషయం చాలు.',
@@ -82,18 +83,15 @@ export const SAY = {
   },
   catchingUp: { en: 'One moment, the light is on its way.', te: 'ఒక్క క్షణం, వెలుగు వస్తోంది.', hi: 'एक पल, रोशनी आ रही है।' },
   sendAgain: { en: 'Send again', te: 'మళ్ళీ పంపండి', hi: 'फिर भेजिए' },
-  asleep: { en: 'I stopped listening. Press to go on', te: 'వినడం ఆపాను. కొనసాగించడానికి నొక్కండి', hi: 'सुनना रुक गया है। आगे बढ़ने के लिए दबाइए' },
   helpMe: { en: 'Ask me', te: 'నన్ను అడగండి', hi: 'मुझसे पूछिए' },
   done: { en: 'I am done', te: 'అయిపోయింది', hi: 'हो गया' },
   forgot: { en: 'I do not remember', te: 'గుర్తు లేదు', hi: 'याद नहीं' },
   type: { en: 'Type', te: 'టైప్', hi: 'लिखें' },
-  speak: { en: 'Speak', te: 'మాట్లాడతా', hi: 'बोलें' },
+  speak: { en: 'Speak', te: 'మాట్లాడండి', hi: 'बोलें' },
   pick: { en: 'Pick', te: 'ఎంపిక', hi: 'चुनें' },
   typeHere: { en: 'Type what you remember', te: 'గుర్తున్నది టైప్ చేయండి', hi: 'जो याद है, लिखिए' },
   answerHere: { en: 'Your answer', te: 'మీ జవాబు', hi: 'आपका जवाब' },
   sayIt: { en: 'Say it', te: 'చెప్పండి', hi: 'बताइए' },
-  pickWords: { en: 'Practice. Pick what you say:', te: 'ప్రాక్టీస్. మీరు చెప్పేది ఎంచుకోండి:', hi: 'अभ्यास। आप क्या कहेंगे, चुनिए:' },
-  pickAnswer: { en: 'Practice. Pick an answer:', te: 'ప్రాక్టీస్. జవాబు ఎంచుకోండి:', hi: 'अभ्यास। जवाब चुनिए:' },
   unknown: {
     en: 'Practice does not know this sentence. It only knows the recorded ones.',
     te: 'ప్రాక్టీస్‌కి ఈ వాక్యం తెలియదు. ముందే సిద్ధం చేసిన వాక్యాలే తెలుసు.',
@@ -113,10 +111,22 @@ export const SAY = {
   },
   onceMore: { en: 'Shall we read it once more?', te: 'ఇంకోసారి చదువుదామా?', hi: 'एक बार और पढ़ें?' },
   closeAgain: { en: 'Close it again', te: 'మళ్ళీ మూయండి', hi: 'फिर बंद कीजिए' },
+  savePicture: { en: 'Save the picture', te: 'చిత్రంగా సేవ్ చేయండి', hi: 'तस्वीर सहेजिए' },
+  saveFilm: { en: 'Save it as a film', te: 'వీడియోగా సేవ్ చేయండి', hi: 'वीडियो सहेजिए' },
+  filming: { en: 'Filming, one moment.', te: 'వీడియో తయారవుతోంది.', hi: 'वीडियो बन रहा है।' },
   next: { en: 'Next:', te: 'తర్వాత:', hi: 'आगे:' },
 
   looking: { en: 'Looking at your photo.', te: 'మీ ఫోటో చూస్తున్నాను.', hi: 'आपकी फ़ोटो देखी जा रही है।' },
   readingIt: { en: 'Reading your page.', te: 'మీ పేజీ చదువుతున్నాను.', hi: 'आपका पन्ना पढ़ा जा रहा है।' },
+  readingTakes: { en: 'This takes 5 to 10 seconds.', te: '5 నుంచి 10 సెకన్లు పడుతుంది.', hi: 'इसमें 5 से 10 सेकंड लगते हैं।' },
+  photoLate: {
+    en: 'It did not work this time. The internet may be slow. Take the photo once more, or read one of our pages.',
+    te: 'ఈసారి కుదరలేదు. ఇంటర్నెట్ నెమ్మదిగా ఉండవచ్చు. ఇంకోసారి ఫోటో తీయండి, లేదా మా పేజీ చదవండి.',
+    hi: 'इस बार नहीं हो पाया। शायद इंटरनेट धीमा है। एक बार और फ़ोटो लीजिए, या हमारा पन्ना पढ़िए।',
+  },
+  notCounted: { en: 'This photo did not count.', te: 'ఈ ఫోటో లెక్కలోకి రాలేదు.', hi: 'यह फ़ोटो गिनी नहीं गई।' },
+  noneLeft: { en: 'Your own book again tomorrow', te: 'మీ పుస్తకం రేపు మళ్ళీ చదవవచ్చు', hi: 'अपनी किताब कल फिर पढ़ सकते हैं' },
+  ourPage: { en: 'Read our page', te: 'మా పేజీ చదవండి', hi: 'हमारा पन्ना पढ़िए' },
   readingLong: {
     en: 'This takes longer than usual. You can wait, or read one of our pages.',
     te: 'మామూలు కంటే ఎక్కువ సేపు పడుతోంది. ఆగవచ్చు, లేదా మా పేజీ చదవవచ్చు.',
@@ -128,19 +138,59 @@ export const SAY = {
     hi: 'आपकी फ़ोटो अच्छी है, हर पंक्ति दिखती है। अभ्यास इसे अभी पढ़ नहीं सकता, इसलिए यहाँ का पुराना पन्ना लीजिए।',
   },
   takeOld: { en: 'Take the old page', te: 'పాత పేజీ తీసుకోండి', hi: 'पुराना पन्ना लीजिए' },
-  anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో తీయండి', hi: 'दूसरी फ़ोटो लीजिए' },
+  anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో', hi: 'दूसरी फ़ोटो लीजिए' },
+} as const satisfies Record<string, Sentence>;
+
+/** Is it listening? Said large, in the place that is always in sight. */
+export const EAR = {
+  starting: { en: 'Allow the microphone.', te: 'మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.', hi: 'माइक्रोफ़ोन की अनुमति दीजिए।' },
+  pressAllow: { en: 'Your browser is asking now. Press “Allow”.', te: 'బ్రౌజర్ ఇప్పుడు అడుగుతోంది. “Allow” నొక్కండి.', hi: 'ब्राउज़र अभी पूछ रहा है। “Allow” दबाइए।' },
+  ready: { en: 'Listening. Speak now.', te: 'వింటున్నాను. ఇప్పుడు చెప్పండి.', hi: 'माइक चालू है। अब बोलिए।' },
+  goOn: { en: 'Listening. Go on.', te: 'వింటున్నాను. ఇంకా చెప్పండి.', hi: 'माइक चालू है। आगे बताइए।' },
+  answer: { en: 'Listening. Your answer?', te: 'వింటున్నాను. మీ జవాబు?', hi: 'माइक चालू है। आपका जवाब?' },
+  hearing: { en: 'I hear you.', te: 'మీ మాట వినపడుతోంది.', hi: 'आपकी आवाज़ आ रही है।' },
+  heard: { en: 'I heard you. One moment.', te: 'విన్నాను. ఒక్క క్షణం.', hi: 'सुन लिया। एक पल।' },
+  asking: { en: 'Listen to the question.', te: 'ప్రశ్న వినండి.', hi: 'सवाल सुनिए।' },
+  nothing: { en: 'I hear nothing yet.', te: 'ఇంకా ఏమీ వినపడలేదు.', hi: 'अभी तक कुछ सुनाई नहीं दिया।' },
+  louder: {
+    en: 'Speak a little louder and closer. Or press “Type”.',
+    te: 'కొంచెం గట్టిగా, దగ్గరగా మాట్లాడండి. లేదా “టైప్” నొక్కండి.',
+    hi: 'थोड़ा ज़ोर से और पास से बोलिए। या “लिखें” दबाइए।',
+  },
+  asleep: { en: 'I stopped listening.', te: 'వినడం ఆపాను.', hi: 'सुनना रुक गया है।' },
+  wake: { en: 'Press the button and go on.', te: 'బటన్ నొక్కి కొనసాగించండి.', hi: 'बटन दबाकर आगे बढ़िए।' },
+  practice: { en: 'Practice. Tap a sentence.', te: 'ప్రాక్టీస్. ఒక వాక్యం నొక్కండి.', hi: 'अभ्यास। एक वाक्य दबाइए।' },
+  practiceAnswer: { en: 'Practice. Tap an answer.', te: 'ప్రాక్టీస్. ఒక జవాబు నొక్కండి.', hi: 'अभ्यास। एक जवाब दबाइए।' },
+  noMicrophone: { en: 'There is no microphone in practice.', te: 'ప్రాక్టీస్‌లో మైక్రోఫోన్ లేదు.', hi: 'अभ्यास में माइक्रोफ़ोन नहीं है।' },
+  again: { en: 'Try the microphone again', te: 'మైక్రోఫోన్ మళ్ళీ ప్రయత్నించండి', hi: 'माइक्रोफ़ोन फिर आज़माइए' },
+  goOnSpeaking: { en: 'Go on speaking', te: 'మళ్ళీ మాట్లాడండి', hi: 'आगे बोलिए' },
+  youSaid: { en: 'You said:', te: 'మీరు అన్నది:', hi: 'आपने कहा:' },
+  found: { en: 'Yes, that is on the page.', te: 'అవును, ఇది పేజీలో ఉంది.', hi: 'हाँ, यह पन्ने पर है।' },
+  notFound: { en: 'I do not find that on this page.', te: 'ఇది ఈ పేజీలో కనిపించలేదు.', hi: 'यह इस पन्ने पर नहीं मिला।' },
 } as const satisfies Record<string, Sentence>;
 
 export const NO_EARS: Record<NoEars, Sentence> = {
+  'not-allowed': { en: 'The microphone is blocked.', te: 'మైక్రోఫోన్‌కి అనుమతి లేదు.', hi: 'माइक्रोफ़ोन की अनुमति नहीं है।' },
+  'in-use': { en: 'The microphone does not answer.', te: 'మైక్రోఫోన్ పనిచేయడం లేదు.', hi: 'माइक्रोफ़ोन काम नहीं कर रहा।' },
+  'not-here': { en: 'I cannot hear you here.', te: 'ఇక్కడ మీ మాట వినపడదు.', hi: 'यहाँ आपकी आवाज़ नहीं सुनाई देती।' },
+};
+
+/** And what to do about it. Typing always works. */
+export const WAY_OUT: Record<NoEars, Sentence> = {
   'not-allowed': {
-    en: 'The microphone is off for this page. You can type instead. To speak, tap the icon beside the address and allow the microphone.',
-    te: 'ఈ పేజీకి మైక్రోఫోన్ ఆఫ్‌లో ఉంది. టైప్ చేయవచ్చు. మాట్లాడాలంటే, అడ్రస్ పక్కన ఉన్న గుర్తును నొక్కి మైక్రోఫోన్‌కి అనుమతి ఇవ్వండి.',
-    hi: 'इस पन्ने के लिए माइक्रोफ़ोन बंद है। आप लिखकर बता सकते हैं। बोलने के लिए पते के पास वाला निशान दबाकर माइक्रोफ़ोन की अनुमति दीजिए।',
+    en: 'Tap the icon beside the address, allow the microphone, then try again. Or type below.',
+    te: 'అడ్రస్ పక్కన ఉన్న గుర్తును నొక్కి మైక్రోఫోన్‌కి అనుమతి ఇచ్చి, మళ్ళీ ప్రయత్నించండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'पते के पास वाला निशान दबाकर माइक्रोफ़ोन की अनुमति दीजिए, फिर आज़माइए। या नीचे लिखिए।',
+  },
+  'in-use': {
+    en: 'Another app or a call may be using it. Close that, then try again. Or type below.',
+    te: 'ఇంకో యాప్ లేదా కాల్ దాన్ని వాడుతూ ఉండవచ్చు. అది ఆపి, మళ్ళీ ప్రయత్నించండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'शायद कोई और ऐप या कॉल इसे इस्तेमाल कर रहा है। उसे बंद करके फिर आज़माइए। या नीचे लिखिए।',
   },
   'not-here': {
-    en: 'I cannot hear you here. You can type instead, or open this page in Chrome or Safari.',
-    te: 'ఇక్కడ మీ మాట వినపడదు. టైప్ చేయవచ్చు, లేదా ఈ పేజీని Chrome లేదా Safari లో తెరవండి.',
-    hi: 'यहाँ आपकी आवाज़ नहीं सुनाई देती। आप लिखकर बता सकते हैं, या यह पन्ना Chrome या Safari में खोलिए।',
+    en: 'Open this page in Chrome or Safari. Or type below.',
+    te: 'ఈ పేజీని Chrome లేదా Safari లో తెరవండి. లేదా కింద టైప్ చేయండి.',
+    hi: 'यह पन्ना Chrome या Safari में खोलिए। या नीचे लिखिए।',
   },
 };
 
@@ -179,4 +229,18 @@ export function youLit(lang: Lang, lines: number): string {
   if (lang === 'te') return lines === 1 ? 'మీరు ఒక వాక్యం వెలిగించారు.' : `మీరు ${lines} వాక్యాలు వెలిగించారు.`;
   if (lang === 'hi') return lines === 1 ? 'आपने एक पंक्ति रोशन की।' : `आपने ${lines} पंक्तियाँ रोशन कीं।`;
   return `You lit ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'}.`;
+}
+
+/** Said at the button, before somebody takes a photo. */
+export function ownLeft(lang: Lang, pages: number): string {
+  if (lang === 'te') return pages === 1 ? 'ఇంకా 1 పేజీ' : `ఇంకా ${pages} పేజీలు`;
+  if (lang === 'hi') return pages === 1 ? 'आज 1 पन्ना और' : `आज ${pages} पन्ने और`;
+  return `${pages} ${pages === 1 ? 'page' : 'pages'} left today`;
+}
+
+/** The same, as somebody says it about themselves on a picture they keep. */
+export function iTold(lang: Lang, lines: number, whole: boolean): string {
+  if (lang === 'te') return whole ? 'పేజీ మొత్తం గుర్తుంచుకుని చెప్పాను.' : lines === 1 ? 'గుర్తుంచుకుని ఒక వాక్యం చెప్పాను.' : `గుర్తుంచుకుని ${lines} వాక్యాలు చెప్పాను.`;
+  if (lang === 'hi') return whole ? 'मैंने पूरा पन्ना याद से सुनाया।' : lines === 1 ? 'मैंने एक पंक्ति याद से सुनाई।' : `मैंने ${lines} पंक्तियाँ याद से सुनाईं।`;
+  return whole ? 'I told back the whole page from memory.' : `I told back ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'} from memory.`;
 }

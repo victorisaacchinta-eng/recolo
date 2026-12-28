@@ -40,19 +40,25 @@ export interface Place {
   top: number;
   width: number;
   height: number;
+  /** So many degrees around its spine. */
+  turned: number;
 }
 
 export function placeOf(book: HTMLElement): Place {
   const { left, top, width, height } = book.getBoundingClientRect();
-  return { left: left + scrollX, top: top + scrollY, width, height };
+  const { m11, m13 } = new DOMMatrix(getComputedStyle(book.firstElementChild!).transform);
+  return { left: left + scrollX, top: top + scrollY, width, height, turned: (Math.atan2(-m13, m11) * 180) / Math.PI };
 }
 
 /**
  * The cover, the pages and the edge of the pages. The cover is from a copy of
  * The Fables of Aesop, New York 1869.
  */
-export function Book({ phase, book, closedAt, children }: {
+export function Book({ phase, press, name, book, closedAt, children }: {
   phase: Phase;
+  /** People press the closed book itself before they see a button. It opens, too. */
+  press: (() => void) | undefined;
+  name: string;
   book: RefObject<HTMLDivElement | null>;
   /** Where the closed book stood just before it was opened. */
   closedAt: RefObject<Place | undefined>;
@@ -88,7 +94,7 @@ export function Book({ phase, book, closedAt, children }: {
         `translate(${x}px, ${y}px) scale3d(${wide}, ${high}, ${wide}) translate(50%) rotateY(${turned}deg) translate(-50%)`;
       volume.current!.animate(
         [
-          { transform: at(from.left - to.left, from.top - to.top, from.width / to.width, from.height / to.height, -20), transformOrigin: '0 0' },
+          { transform: at(from.left - to.left, from.top - to.top, from.width / to.width, from.height / to.height, from.turned), transformOrigin: '0 0' },
           { transform: at(0, 0, 1, 1, 0), transformOrigin: '0 0' },
         ],
         { duration: OPENS, easing: TURN },
@@ -130,6 +136,7 @@ export function Book({ phase, book, closedAt, children }: {
           </div>
         </div>
       </div>
+      {press && <button type="button" className="touch" aria-label={name} onClick={press} />}
     </div>
   );
 }
