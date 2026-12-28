@@ -433,7 +433,7 @@ export class Theatre {
     this.gloom += (gloomTo - this.gloom) * Math.min(1, seconds * 2);
     if (Math.abs(gloomTo - this.gloom) > 0.004) moving = true;
     for (const paper of this.papers) paper.gloom = this.gloom;
-    const lampTo = 3.6 + 1.6 * bright;
+    const lampTo = 4.3 + 1 * bright;
     const spotTo = this.now < this.busy ? this.spotTo : 0;
     this.lampNow += (lampTo - this.lampNow) * Math.min(1, seconds * 2.2);
     this.spotNow += (spotTo - this.spotNow) * Math.min(1, seconds * 5);

@@ -118,6 +118,22 @@ for (const [width, height] of [[320, 500], [360, 560], [393, 680], [820, 1100]] 
   });
 }
 
+test('the letters over a forgotten line go home when it lights, and none is left in full light', async ({ page }) => {
+  await close(page);
+  const letters = page.locator('.asleep b');
+  await expect(letters.first()).toBeAttached();
+  await expect(page.locator('.asleep')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.asleep b[data-home="true"]')).toHaveCount(0);
+  await type(page, 'కాకి తాగేసింది.');
+  const home = page.locator('.asleep b[data-home="true"]');
+  await expect(home).not.toHaveCount(0);
+  await expect(home.first()).toHaveCSS('opacity', '0');
+  expect(await letters.count()).toBeGreaterThan(await home.count());
+  for (let i = 0; i < 2; i++) await page.locator('.actions .second').click();
+  await expect(page.locator('.table')).toHaveAttribute('data-phase', 'end');
+  await expect(page.locator('.asleep')).toBeHidden();
+});
+
 test('the closed book opens with the keyboard as well', async ({ page }) => {
   for (const key of ['Enter', 'Space']) {
     await page.goto('/');

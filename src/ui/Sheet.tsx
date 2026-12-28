@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Page } from '../shared/pages.js';
+import { Asleep } from './Asleep.js';
 import { Darkness, type Box, type LineLight } from './darkness.js';
 
 interface Props {
@@ -31,6 +32,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
   const text = useRef<HTMLParagraphElement>(null);
   const darkness = useRef<Darkness>(null);
   const dark = lamp === 0;
+  const [rows, setRows] = useState<Box[][]>([]);
 
   useLayoutEffect(() => {
     const painter = new Darkness(canvas.current!, {
@@ -53,6 +55,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
       const boxes = [...text.current.children].map((one) => boxesOf(one as HTMLElement, around, rowHeight));
       darkness.current!.measure(around.width, around.height, boxes);
       onLines(boxes.map((rows) => rows[0]?.y ?? 0));
+      if (dark) setRows(boxes);
     };
     measure();
     const watcher = new ResizeObserver(measure);
@@ -82,6 +85,7 @@ export function Sheet({ page, lamp, lights, onLines, sheet, translated, sounds }
       </p>
       <p className="credit">{other ? other.credit : page.credit}</p>
       <canvas ref={canvas} className="darkness" aria-hidden="true" />
+      {rows.length > 0 && <Asleep dark={dark} lines={rows} lights={lights} />}
     </article>
   );
 }

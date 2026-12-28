@@ -3,16 +3,14 @@
  * goes past React, so the page is not drawn anew fifty times a second.
  */
 type Draw = (loud: number) => void;
-let draw: Draw | undefined;
+const draws = new Set<Draw>();
 
 export const level = {
   hear(loud: number): void {
-    draw?.(loud);
+    for (const draw of draws) draw(loud);
   },
   show(next: Draw): () => void {
-    draw = next;
-    return () => {
-      if (draw === next) draw = undefined;
-    };
+    draws.add(next);
+    return () => void draws.delete(next);
   },
 };
