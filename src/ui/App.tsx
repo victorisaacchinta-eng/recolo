@@ -245,7 +245,11 @@ function Title({ page, ui, short }: { page: Page; ui: Lang; short?: boolean }) {
   return (
     <>
       {page.called[ui]}
-      {!short && <small lang="en">{page.title}</small>}
+      {!short && (
+        <small>
+          {SAY.englishPage[ui]} <span lang="en">{page.title}</span>
+        </small>
+      )}
     </>
   );
 }

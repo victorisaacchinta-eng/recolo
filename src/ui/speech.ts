@@ -14,7 +14,7 @@ export const SAY = {
   promise: {
     en: 'Every line you remember lights\u00a0up. Speak Telugu, Hindi or English.',
     te: 'గుర్తున్న ప్రతి వాక్యం వెలుగుతుంది. తెలుగులో మాట్లాడండి.',
-    hi: 'जो याद रहेगा, वह रोशन हो जाएगा। हिन्दी में बोलिए।',
+    hi: 'जो\u00a0पंक्ति\u00a0याद\u00a0आए,\u00a0वह\u00a0रोशन\u00a0हो\u00a0जाएगी। हिन्दी\u00a0में\u00a0बोलिए।',
   },
   open: { en: 'Open the book', te: 'పుస్తకం తెరవండి', hi: 'किताब खोलिए' },
   closedBook: { en: 'The red book. Press it, and it opens.', te: 'ఎర్ర పుస్తకం. నొక్కితే తెరుచుకుంటుంది.', hi: 'लाल किताब। दबाइए, तो खुल जाएगी।' },
@@ -44,6 +44,8 @@ export const SAY = {
   pause: { en: 'Pause', te: 'ఆపండి', hi: 'रोकिए' },
   fromMyBook: { en: 'Use my own book', te: 'నా పుస్తకం', hi: 'मेरी किताब' },
   oldPage: { en: 'No book here? Take this old page', te: 'పుస్తకం దగ్గర లేదా? ఈ పాత పేజీ తీసుకోండి', hi: 'किताब पास नहीं है? यह पुराना पन्ना लीजिए' },
+  /** Behind a title of ours in the list, so that the English one beside it does not look forgotten. */
+  englishPage: { en: 'English page:', te: 'ఇంగ్లీష్ పేజీ:', hi: 'अंग्रेज़ी पन्ना:' },
   others: { en: 'Or read another page', te: 'లేదా ఇంకో పేజీ చదవండి', hi: 'या कोई और पन्ना पढ़िए' },
   practice: { en: 'Practice', te: 'ప్రాక్టీస్', hi: 'अभ्यास' },
   practiceIs: {
@@ -54,7 +56,7 @@ export const SAY = {
   yourVoice: {
     en: 'Your voice and your photo go to Sarvam AI to be understood. Recolo saves no voice, no photo and no text. Sarvam may keep a photo for up to 45 days.',
     te: 'మీ గొంతు, మీ ఫోటో అర్థం చేసుకోవడానికి Sarvam AI కి వెళ్తాయి. Recolo గొంతును, ఫోటోను, మాటలను దాచుకోదు. Sarvam ఫోటోను 45 రోజుల వరకు ఉంచుకోవచ్చు.',
-    hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती है। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
+    hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती हैं। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
   },
 
   tell: { en: 'Tell me what you remember.', te: 'గుర్తున్నది చెప్పండి.', hi: 'जो याद है, सुनाइए।' },
@@ -85,7 +87,7 @@ export const SAY = {
   done: { en: 'I am done', te: 'అయిపోయింది', hi: 'हो गया' },
   forgot: { en: 'I do not remember', te: 'గుర్తు లేదు', hi: 'याद नहीं' },
   type: { en: 'Type', te: 'టైప్', hi: 'लिखें' },
-  speak: { en: 'Speak', te: 'మాట్లాడతా', hi: 'बोलें' },
+  speak: { en: 'Speak', te: 'మాట్లాడండి', hi: 'बोलें' },
   pick: { en: 'Pick', te: 'ఎంపిక', hi: 'चुनें' },
   typeHere: { en: 'Type what you remember', te: 'గుర్తున్నది టైప్ చేయండి', hi: 'जो याद है, लिखिए' },
   answerHere: { en: 'Your answer', te: 'మీ జవాబు', hi: 'आपका जवाब' },
@@ -109,8 +111,8 @@ export const SAY = {
   },
   onceMore: { en: 'Shall we read it once more?', te: 'ఇంకోసారి చదువుదామా?', hi: 'एक बार और पढ़ें?' },
   closeAgain: { en: 'Close it again', te: 'మళ్ళీ మూయండి', hi: 'फिर बंद कीजिए' },
-  savePicture: { en: 'Save the picture', te: 'బొమ్మ దాచుకోండి', hi: 'तस्वीर सहेजिए' },
-  saveFilm: { en: 'Save it as a film', te: 'వీడియోగా దాచుకోండి', hi: 'वीडियो सहेजिए' },
+  savePicture: { en: 'Save the picture', te: 'చిత్రంగా సేవ్ చేయండి', hi: 'तस्वीर सहेजिए' },
+  saveFilm: { en: 'Save it as a film', te: 'వీడియోగా సేవ్ చేయండి', hi: 'वीडियो सहेजिए' },
   filming: { en: 'Filming, one moment.', te: 'వీడియో తయారవుతోంది.', hi: 'वीडियो बन रहा है।' },
   next: { en: 'Next:', te: 'తర్వాత:', hi: 'आगे:' },
 
@@ -123,7 +125,7 @@ export const SAY = {
     hi: 'इस बार नहीं हो पाया। शायद इंटरनेट धीमा है। एक बार और फ़ोटो लीजिए, या हमारा पन्ना पढ़िए।',
   },
   notCounted: { en: 'This photo did not count.', te: 'ఈ ఫోటో లెక్కలోకి రాలేదు.', hi: 'यह फ़ोटो गिनी नहीं गई।' },
-  noneLeft: { en: 'Your own book again tomorrow', te: 'మీ పుస్తకం రేపు మళ్ళీ', hi: 'आपकी किताब कल फिर' },
+  noneLeft: { en: 'Your own book again tomorrow', te: 'మీ పుస్తకం రేపు మళ్ళీ చదవవచ్చు', hi: 'अपनी किताब कल फिर पढ़ सकते हैं' },
   ourPage: { en: 'Read our page', te: 'మా పేజీ చదవండి', hi: 'हमारा पन्ना पढ़िए' },
   readingLong: {
     en: 'This takes longer than usual. You can wait, or read one of our pages.',
@@ -161,7 +163,7 @@ export const EAR = {
   practiceAnswer: { en: 'Practice. Tap an answer.', te: 'ప్రాక్టీస్. ఒక జవాబు నొక్కండి.', hi: 'अभ्यास। एक जवाब दबाइए।' },
   noMicrophone: { en: 'There is no microphone in practice.', te: 'ప్రాక్టీస్‌లో మైక్రోఫోన్ లేదు.', hi: 'अभ्यास में माइक्रोफ़ोन नहीं है।' },
   again: { en: 'Try the microphone again', te: 'మైక్రోఫోన్ మళ్ళీ ప్రయత్నించండి', hi: 'माइक्रोफ़ोन फिर आज़माइए' },
-  goOnSpeaking: { en: 'Listen again', te: 'మళ్ళీ వినండి', hi: 'फिर से सुनिए' },
+  goOnSpeaking: { en: 'Go on speaking', te: 'మళ్ళీ మాట్లాడండి', hi: 'आगे बोलिए' },
   youSaid: { en: 'You said:', te: 'మీరు అన్నది:', hi: 'आपने कहा:' },
   found: { en: 'Yes, that is on the page.', te: 'అవును, ఇది పేజీలో ఉంది.', hi: 'हाँ, यह पन्ने पर है।' },
   notFound: { en: 'I do not find that on this page.', te: 'ఇది ఈ పేజీలో కనిపించలేదు.', hi: 'यह इस पन्ने पर नहीं मिला।' },
@@ -231,7 +233,7 @@ export function youLit(lang: Lang, lines: number): string {
 
 /** Said at the button, before somebody takes a photo. */
 export function ownLeft(lang: Lang, pages: number): string {
-  if (lang === 'te') return `ఈ రోజు ఇంకా ${pages}`;
+  if (lang === 'te') return pages === 1 ? 'ఇంకా 1 పేజీ' : `ఇంకా ${pages} పేజీలు`;
   if (lang === 'hi') return pages === 1 ? 'आज 1 पन्ना और' : `आज ${pages} पन्ने और`;
   return `${pages} ${pages === 1 ? 'page' : 'pages'} left today`;
 }

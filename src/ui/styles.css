@@ -381,11 +381,13 @@ h1 { font-weight: 400; font-size: clamp(1.6rem, 2.3vw, 2.05rem); line-height: 1.
 .result { font-size: clamp(1.6rem, 2.3vw, 2.05rem); line-height: 1.22; margin-bottom: 0.75rem; text-wrap: balance; }
 .margin > .handy { margin-top: 1.8rem; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.8rem 1rem; }
 .small { margin-top: 1.9rem; font-size: 0.9375rem; line-height: 1.45; }
+.small:is(:lang(te), :lang(hi)) { font-size: 1rem; line-height: 1.5; }
 
 .keep { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; color: var(--pencil); }
 
 .photo-button { cursor: pointer; display: inline-flex; flex-direction: column; justify-content: center; }
-.photo-button small { font-size: 0.8125rem; font-weight: 400; line-height: 1.25; opacity: 0.8; }
+.photo-button small { font-size: 0.9375rem; font-weight: 400; line-height: 1.3; }
+.photo-button.second small { color: #dccdb2; }
 .none-left { align-self: center; font-size: 0.9375rem; line-height: 1.35; color: var(--pencil); }
 .photo-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .photo-button:focus-within { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
@@ -420,8 +422,10 @@ button:disabled { cursor: default; opacity: 0.55; }
 .read-here { align-self: start; margin-top: 1.2rem; }
 .listen { min-width: 4em; margin-top: 0.7rem; white-space: nowrap; }
 .listen svg { width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.02em; fill: currentColor; }
-.others small { display: inline-block; margin-left: 0.35rem; font-size: 0.8125rem; }
-.others { margin-top: 2.2rem; }
+.others small { display: block; margin-top: -0.1rem; font-size: 0.9375rem; color: var(--pencil); }
+.others, .further { color: #dccdb2; }
+.others { margin-top: 2.2rem; font-size: 1.125rem; }
+.others .quiet { color: inherit; }
 .further { display: none; }
 .further svg { width: 0.9em; height: 0.9em; margin-left: 0.45em; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .others li { margin-top: 0.15rem; }
@@ -506,6 +510,8 @@ button:disabled { cursor: default; opacity: 0.55; }
 .table[data-phase='cover'] .small { max-width: 34rem; }
 
 @media (min-width: 60.01rem) { .lamplight { --room-x: 24%; } }
+/* One thing to do next, and it is the largest, on a wide screen too. */
+@media (min-width: 60.01rem) { .margin > .handy > .main { min-width: 14rem; font-size: 1.3125rem; text-align: center; align-items: center; } }
 
 @media (max-width: 60rem) {
   .lamp { --drop: 2.3rem; --shade: min(4.6rem, var(--room, 4.6rem)); }
@@ -541,7 +547,9 @@ button:disabled { cursor: default; opacity: 0.55; }
   .table[data-stage='true'] .text { font-size: 0.9375rem; line-height: 1.5; }
   .credit { padding-top: 1.1rem; }
   .margin > .read-here { order: 1; align-self: center; margin: -0.6rem 0 0.7rem; }
-  .others { margin-top: 1.2rem; }
+  .others { margin-top: 1.2rem; font-size: 1.0625rem; }
+  /* One thing to do next, and it is the largest. The other way is there, but quieter. */
+  .handy > .main { flex: 1 1 auto; text-align: center; align-items: center; }
   /* The start on a phone: lamp, promise, book, button. The words stand in the beam, so it is weaker here and they are brighter. */
   .table[data-phase='cover'] .beams i { opacity: 0.62; }
   .start :is(h1, p) { color: #fff3de; }
@@ -552,7 +560,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   :is(:lang(te), :lang(hi)) .start h1 { font-size: clamp(1.6rem, 8vw, 2.9rem); line-height: 1.28; }
   .start p { margin: 0.8rem auto 0; max-width: 22rem; font-size: 1.0625rem; line-height: 1.4; }
   .table[data-phase='cover'] .book { align-self: center; width: auto; height: clamp(10.5rem, 100svh - 28.2rem, 27rem); margin: 1.5rem 0 2.4rem; }
-  .further { display: block; flex-basis: 100%; margin: -0.15rem 0 -0.35rem; }
+  .further { display: block; flex-basis: 100%; color: #dccdb2; margin: -0.15rem 0 -0.35rem; }
   /* Begins below the bar with the buttons, so no line of it is cut in half. */
   .further-pages { padding-top: 2.2rem; }
   .small { margin: 1.2rem 0 1.6rem; }
@@ -607,7 +615,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   /* At the end the scene, the page and the buttons need every line. The number stood on the button before. */
   .table[data-phase='end'] .photo-button small { display: none; }
   .table:not([data-phase='end']) .photo-button { padding-block: 0.35rem 0.25rem; line-height: 1.3; }
-  .photo-button small { line-height: 1.15; }
+  .photo-button small { line-height: 1.2; }
   .above { margin-bottom: 0.7rem; }
   .now > .handy, .margin > .handy { padding-top: 0.65rem; }
 }
