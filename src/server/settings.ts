@@ -8,25 +8,27 @@ import type { Counter } from './counter.js';
 export const SETTINGS_KEY = 'recolo:settings';
 
 const START = {
-  /** Credits for one day, everything together. */
-  dayTotal: 50,
+  /** Credits for one day, everything together. More than the three purses of a day, so nobody can use up the judges' part. */
+  dayTotal: 200,
   usAll: 100,
   usDay: 32,
   judgesAll: 500,
   judgesDay: 100,
   visitorsAll: 200,
-  visitorsDay: 20,
+  visitorsDay: 60,
   /** Pages for one person and day. */
   usPages: 200,
-  judgesPages: 20,
-  visitorsPages: 5,
+  judgesPages: 60,
+  visitorsPages: 20,
   /** Photos of own pages for one person and day. */
   usPhotos: 60,
-  judgesPhotos: 10,
-  visitorsPhotos: 2,
-  addressPhotos: 12,
-  /** Pages for one internet address and day. A whole college can share one. */
-  addressPages: 40,
+  judgesPhotos: 40,
+  visitorsPhotos: 10,
+  /** Photos that were no page of a book and are given back to one person, a day. The credits for them are gone. */
+  freeMisses: 5,
+  /** Visitors behind one internet address, a day. A whole college can share one. */
+  addressPhotos: 40,
+  addressPages: 100,
   /** Seconds of speech for one page. The page itself stops at 90. */
   pageSeconds: 110,
   /** Sentences for one page. */

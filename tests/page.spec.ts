@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TROUBLE } from '../src/shared/words.js';
 import { BAD_PHOTO, EAR, SAY } from '../src/ui/speech.js';
 
 /** Practice mode, exactly as it runs without a key. */
@@ -309,6 +310,42 @@ test.describe('a photo of a page', () => {
     await expect(page.getByText(SAY.practiceRead.en)).toBeVisible({ timeout: 15_000 });
     expect(sent).toEqual([]);
   });
+});
+
+/** A page that is connected, with an invented server. */
+async function connected(page: Page, left: () => number, refuse: { error: string; status: number }) {
+  const answer = (body: object, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/state', (route) => route.fulfill(answer({ mode: 'live', maySpeak: false, voices: '', ownLeft: left() })));
+  await page.route('**/api/read', (route) => route.fulfill(refuse.status === 429 ? answer({ error: refuse.error }, 429) : answer({ job: 'job' })));
+  await page.route('**/api/page', (route) => route.fulfill(answer({ error: refuse.error }, refuse.status)));
+}
+
+test('a poster is no page: it does not count, and our page is one press away', async ({ page }) => {
+  await connected(page, () => 4, { error: 'no-page', status: 422 });
+  await page.goto('/');
+  await expect(page.locator('.photo-button')).toContainText('4 pages left today');
+  await page.locator('input[type=file]').first().setInputFiles(await photo(page, {}));
+  await expect(page.getByText(SAY.readingTakes.en)).toBeVisible();
+  await expect(page.locator('h1').getByText(TROUBLE['no-page'].en)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(SAY.notCounted.en)).toBeVisible();
+  await page.getByRole('button', { name: SAY.ourPage.en }).click();
+  await expect(page.getByRole('heading', { name: 'The Crow and the Pitcher' })).toBeVisible();
+  trouble = trouble.filter((one) => !one.includes('422'));
+});
+
+test('after the last photo of the day nobody is asked for another one', async ({ page }) => {
+  let left = 1;
+  await connected(page, () => left, { error: 'photo-limit', status: 429 });
+  await page.goto('/');
+  const file = await photo(page, {});
+  await expect(page.locator('.photo-button')).toContainText('1 page left today');
+  left = 0;
+  await page.locator('input[type=file]').first().setInputFiles(file);
+  await expect(page.locator('h1').getByText(TROUBLE['photo-limit'].en)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await page.getByRole('button', { name: SAY.ourPage.en }).click();
+  await expect(page.getByText(SAY.noneLeft.en)).toBeVisible();
+  trouble = trouble.filter((one) => !one.includes('429'));
 });
 
 test('from the photo of the old page to the whole page lit', async ({ page }) => {

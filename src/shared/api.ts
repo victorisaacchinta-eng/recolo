@@ -11,6 +11,8 @@ export interface StateReply {
   maySpeak: boolean;
   /** Which set of recorded question voices plays. Empty: questions are only written. */
   voices: string;
+  /** Photos of own pages that this person still has today. Only the first call says it. */
+  ownLeft?: number;
 }
 
 export interface OpenReply extends StateReply {

@@ -40,7 +40,10 @@ export interface View {
   translated: boolean;
   mode: Mode | 'asking';
   maySpeak: boolean;
-  photo: { url: string; state: 'looking' | 'reading' | 'refused' | 'good' } | undefined;
+  /** free: it was no page of a book, and it was not counted. */
+  photo: { url: string; state: 'looking' | 'reading' | 'refused' | 'good'; free?: boolean } | undefined;
+  /** Photos of own pages that are left today. Undefined while nobody knows. */
+  ownLeft: number | undefined;
   /** Lines in the order in which they lit up. */
   lit: readonly number[];
   notes: readonly Note[];
@@ -169,6 +172,7 @@ export class Telling {
       mode: 'asking',
       maySpeak: false,
       photo: undefined,
+      ownLeft: undefined,
       hearing: 'off',
       speaking: false,
       busy: false,
@@ -214,9 +218,9 @@ export class Telling {
 
   async start(): Promise<void> {
     try {
-      const { mode, maySpeak, voices } = await this.tools.server.state();
+      const { mode, maySpeak, voices, ownLeft } = await this.tools.server.state();
       this.voices = voices;
-      this.show({ mode, maySpeak, closed: mode === 'out' ? 'lamp-out' : undefined });
+      this.show({ mode, maySpeak, ownLeft, closed: mode === 'out' ? 'lamp-out' : undefined });
     } catch {
       // The page can be read without us. Closing the book asks again.
     }
@@ -262,6 +266,15 @@ export class Telling {
     await this.usePhoto(photo, true);
   }
 
+  /** Counted again after every photo. If nobody answers, the number on the button is not changed. */
+  private async countOwn(): Promise<void> {
+    try {
+      this.show({ ownLeft: (await this.tools.server.state()).ownLeft });
+    } catch {
+      // The next photo is refused by the server if there is none left.
+    }
+  }
+
   async usePhoto(source: Blob, isOldPage = false): Promise<void> {
     if (this.isTelling) return;
     this.stop();
@@ -290,13 +303,20 @@ export class Telling {
     const long = setTimeout(() => still() && this.show({ hint: SAY.readingLong }), READING_IS_LONG);
     try {
       const { page, own, shortened } = await this.readPhoto(look.file, still);
+      void this.countOwn();
       if (still()) this.layDown(page!, own, shortened === true);
     } catch (error) {
       if (!still()) return;
+      // We know what stands on the old page. Nobody who has no book at hand is sent away because it was not read, or because of a limit.
+      if (isOldPage) return this.layDown(OLD_PAGE, undefined, false);
       const trouble = error instanceof Refused ? error.trouble : 'broken';
-      // We know what stands on the old page. Nobody who has no book at hand is sent away because it was not read well.
-      if (isOldPage && ['no-page', 'slow', 'busy', 'broken', 'unheard'].includes(trouble)) return this.layDown(OLD_PAGE, undefined, false);
-      this.show({ photo: { url: look.url, state: 'refused' }, hint: TROUBLE[trouble] });
+      const before = this.view.ownLeft;
+      await this.countOwn();
+      if (!still()) return;
+      const { ownLeft } = this.view;
+      const free = trouble === 'no-page' && before !== undefined && ownLeft !== undefined && ownLeft >= before;
+      const hint = trouble === 'slow' || trouble === 'busy' ? SAY.photoLate : TROUBLE[trouble];
+      this.show({ photo: { url: look.url, state: 'refused', free }, hint });
     } finally {
       clearTimeout(long);
     }
@@ -309,7 +329,7 @@ export class Telling {
       const reply = await this.tools.server.page(job);
       if (reply.page) return reply;
     }
-    throw new Refused('no-page');
+    throw new Refused('slow');
   }
 
   /** The photo becomes a page in clean type. */

@@ -20,7 +20,7 @@ let missing: NoEars | undefined;
 let open: boolean;
 let speaking: boolean;
 let played: (string | Blob)[];
-let pages: PageReply[];
+let pages: (PageReply | Trouble)[];
 /** So long the browser needs before it makes a change. */
 let slow = 0;
 /** So many seconds until a spoken question has come. */
@@ -28,19 +28,23 @@ let voiceNeeds = 0;
 let look: PhotoLook;
 let start: { maySpeak: boolean; voices: string; refuse?: Trouble };
 let telling: Telling;
+/** Photos of own pages that are left today, as the server counts them. */
+let left: number | undefined;
+let noPhoto: Trouble | undefined;
 
 beforeEach(async () => {
   vi.useFakeTimers();
   [asked, answers, played, pages] = [[], [], [], []];
   look = { file: new Blob(['small']), url: 'blob:small' };
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:first' });
-  missing = undefined;
+  missing = noPhoto = undefined;
+  left = 3;
   open = speaking = false;
   start = { maySpeak: true, voices: '' };
   telling = new Telling(
     {
       server: {
-        state: async () => ({ mode: 'live', maySpeak: true, voices: '' }),
+        state: async () => ({ mode: 'live', maySpeak: true, voices: '', ...(left === undefined ? {} : { ownLeft: left }) }),
         open: async () => {
           if (start.refuse) throw new Refused(start.refuse);
           return { mode: 'live', ticket: 'ticket', maySpeak: start.maySpeak, voices: start.voices };
@@ -52,8 +56,15 @@ beforeEach(async () => {
           if (typeof answer === 'string') throw new Refused(answer);
           return { ...nothing, text: request.text ?? 'heard words', ...answer };
         },
-        read: async () => ({ job: 'job' }),
-        page: async () => pages.shift() ?? {},
+        read: async () => {
+          if (noPhoto) throw new Refused(noPhoto);
+          return { job: 'job' };
+        },
+        page: async () => {
+          const next = pages.shift() ?? {};
+          if (typeof next === 'string') throw new Refused(next);
+          return next;
+        },
         say: async () => {
           await new Promise((done) => setTimeout(done, voiceNeeds * 1_000));
           return new Blob(['voice']);
@@ -406,7 +417,35 @@ test('reading takes too long: first a word, then a way out', async () => {
   expect(telling.view).toMatchObject({ photo: { state: 'reading' }, hint: SAY.readingLong });
   await wait(75);
   await done;
-  expect(telling.view).toMatchObject({ photo: { state: 'refused' }, hint: TROUBLE['no-page'] });
+  expect(telling.view).toMatchObject({ photo: { state: 'refused', free: false }, hint: SAY.photoLate });
+});
+
+test('a poster is refused kindly, and the page says that it did not count', async () => {
+  pages = ['no-page', 'no-page'];
+  const send = async () => {
+    const done = telling.usePhoto(new Blob(['photo']));
+    await wait(3);
+    await done;
+  };
+  expect(telling.view.ownLeft).toBe(3);
+  await send();
+  expect(telling.view).toMatchObject({ ownLeft: 3, photo: { state: 'refused', free: true }, hint: TROUBLE['no-page'] });
+  left = 2;
+  await send();
+  expect(telling.view).toMatchObject({ ownLeft: 2, photo: { state: 'refused', free: false } });
+});
+
+test('after the last photo of the day the button knows it, and the old page still opens', async () => {
+  noPhoto = 'photo-limit';
+  left = 0;
+  const done = telling.usePhoto(new Blob(['photo']));
+  await wait(2);
+  await done;
+  expect(telling.view).toMatchObject({ ownLeft: 0, photo: { state: 'refused', free: false }, hint: TROUBLE['photo-limit'] });
+  const old = telling.useOldPage();
+  await wait(2);
+  await old;
+  expect(telling.view).toMatchObject({ phase: 'reading', page: { id: 'old' }, hint: undefined });
 });
 
 test('the old page is always there, also when Sarvam could not read it this time', async () => {

@@ -36,14 +36,14 @@ export const TROUBLE = {
     hi: 'शब्द साफ़ नहीं सुनाई दिए। थोड़ा पास आकर बोलिए, या लिखकर बताइए।',
   },
   'no-page': {
-    en: 'I can read one page of an English book. This looks like something else. Try another page, or one of ours.',
-    te: 'నేను ఇంగ్లీష్ పుస్తకంలోని ఒక పేజీ చదవగలను. ఇది వేరేలా ఉంది. ఇంకో పేజీ ఇవ్వండి, లేదా మా పేజీ చదవండి.',
-    hi: 'यहाँ अंग्रेज़ी किताब का एक पन्ना पढ़ा जाता है। यह कुछ और लगता है। दूसरा पन्ना दीजिए, या हमारा पन्ना पढ़िए।',
+    en: 'I need a printed page of an English book, with at least 40 words. Posters, handwriting and code do not work.',
+    te: 'ఇంగ్లీష్ పుస్తకంలో అచ్చయిన పేజీ కావాలి, కనీసం 40 పదాలతో. పోస్టర్, చేతిరాత, కోడ్ పనిచేయవు.',
+    hi: 'अंग्रेज़ी किताब का छपा हुआ पन्ना चाहिए, कम से कम 40 शब्दों का। पोस्टर, हाथ की लिखावट और कोड नहीं चलते।',
   },
   'photo-limit': {
-    en: 'That was the last page of your own for today, so that everyone gets a turn. The pages here are still open.',
-    te: 'ఈ రోజుకి మీ పుస్తకం నుంచి పేజీలు అయిపోయాయి, అందరికీ అవకాశం రావాలి కాబట్టి. ఇక్కడి పేజీలు ఇంకా తెరిచే ఉన్నాయి.',
-    hi: 'आज के लिए आपकी अपनी किताब के पन्ने पूरे हो गए, ताकि सबकी बारी आए। यहाँ के पन्ने अब भी खुले हैं।',
+    en: 'No more photos today. Tomorrow you can take new ones. Our own pages are open now.',
+    te: 'ఈ రోజుకి ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ తీయవచ్చు. మా పేజీలు ఇప్పుడే చదవవచ్చు.',
+    hi: 'आज की फ़ोटो पूरी हो गईं। कल फिर ले सकते हैं। हमारे पन्ने अभी पढ़ सकते हैं।',
   },
   'your-limit': {
     en: 'You told back many pages today. Everyone should get a turn, so this is enough for one person and one day. Come back tomorrow.',

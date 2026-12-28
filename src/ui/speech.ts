@@ -116,6 +116,15 @@ export const SAY = {
 
   looking: { en: 'Looking at your photo.', te: 'మీ ఫోటో చూస్తున్నాను.', hi: 'आपकी फ़ोटो देखी जा रही है।' },
   readingIt: { en: 'Reading your page.', te: 'మీ పేజీ చదువుతున్నాను.', hi: 'आपका पन्ना पढ़ा जा रहा है।' },
+  readingTakes: { en: 'This takes 5 to 10 seconds.', te: '5 నుంచి 10 సెకన్లు పడుతుంది.', hi: 'इसमें 5 से 10 सेकंड लगते हैं।' },
+  photoLate: {
+    en: 'It did not work this time. The internet may be slow. Take the photo once more, or read one of our pages.',
+    te: 'ఈసారి కుదరలేదు. ఇంటర్నెట్ నెమ్మదిగా ఉండవచ్చు. ఇంకోసారి ఫోటో తీయండి, లేదా మా పేజీ చదవండి.',
+    hi: 'इस बार नहीं हो पाया। शायद इंटरनेट धीमा है। एक बार और फ़ोटो लीजिए, या हमारा पन्ना पढ़िए।',
+  },
+  notCounted: { en: 'This photo did not count.', te: 'ఈ ఫోటో లెక్కలోకి రాలేదు.', hi: 'यह फ़ोटो गिनी नहीं गई।' },
+  noneLeft: { en: 'Your own book again tomorrow', te: 'మీ పుస్తకం రేపు మళ్ళీ', hi: 'आपकी किताब कल फिर' },
+  ourPage: { en: 'Read our page', te: 'మా పేజీ చదవండి', hi: 'हमारा पन्ना पढ़िए' },
   readingLong: {
     en: 'This takes longer than usual. You can wait, or read one of our pages.',
     te: 'మామూలు కంటే ఎక్కువ సేపు పడుతోంది. ఆగవచ్చు, లేదా మా పేజీ చదవవచ్చు.',
@@ -127,7 +136,7 @@ export const SAY = {
     hi: 'आपकी फ़ोटो अच्छी है, हर पंक्ति दिखती है। अभ्यास इसे अभी पढ़ नहीं सकता, इसलिए यहाँ का पुराना पन्ना लीजिए।',
   },
   takeOld: { en: 'Take the old page', te: 'పాత పేజీ తీసుకోండి', hi: 'पुराना पन्ना लीजिए' },
-  anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో తీయండి', hi: 'दूसरी फ़ोटो लीजिए' },
+  anotherPhoto: { en: 'Take another photo', te: 'ఇంకో ఫోటో', hi: 'दूसरी फ़ोटो लीजिए' },
 } as const satisfies Record<string, Sentence>;
 
 /** Is it listening? Said large, in the place that is always in sight. */
@@ -218,6 +227,13 @@ export function youLit(lang: Lang, lines: number): string {
   if (lang === 'te') return lines === 1 ? 'మీరు ఒక వాక్యం వెలిగించారు.' : `మీరు ${lines} వాక్యాలు వెలిగించారు.`;
   if (lang === 'hi') return lines === 1 ? 'आपने एक पंक्ति रोशन की।' : `आपने ${lines} पंक्तियाँ रोशन कीं।`;
   return `You lit ${NUMBERS[lines] ?? lines} ${lines === 1 ? 'line' : 'lines'}.`;
+}
+
+/** Said at the button, before somebody takes a photo. */
+export function ownLeft(lang: Lang, pages: number): string {
+  if (lang === 'te') return `ఈ రోజు ఇంకా ${pages}`;
+  if (lang === 'hi') return pages === 1 ? 'आज 1 पन्ना और' : `आज ${pages} पन्ने और`;
+  return `${pages} ${pages === 1 ? 'page' : 'pages'} left today`;
 }
 
 /** The same, as somebody says it about themselves on a picture they keep. */

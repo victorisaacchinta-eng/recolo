@@ -3,10 +3,11 @@ import { OLD_PAGE, PAGES } from '../src/shared/pages.js';
 import { ANSWERS, SENTENCES } from '../src/shared/recorded.js';
 import { wordings } from '../src/shared/rule.js';
 import { parseOutline } from '../src/server/sarvam.js';
-import { FEWEST_WORDS, linesOf, MOST_WORDS, pageFrom, plain, proseOf, snippetsOf, type Outline } from '../src/shared/text.js';
+import { FEWEST_WORDS, linesOf, MOST_WORDS, pageFrom, plain, proseOf, runsOn, snippetsOf, type Outline } from '../src/shared/text.js';
+import { POSTER } from './heard.js';
 import { TROUBLE, type Sentence } from '../src/shared/words.js';
 import { answersFor, sentencesFor } from '../src/ui/practice.js';
-import { BAD_PHOTO, EAR, NO_EARS, SAY, WAY_OUT, youLit } from '../src/ui/speech.js';
+import { BAD_PHOTO, EAR, NO_EARS, ownLeft, SAY, WAY_OUT, youLit } from '../src/ui/speech.js';
 
 test('every sentence exists in all three languages and in its own letters', () => {
   const all: Sentence[] = [TROUBLE, SAY, EAR, NO_EARS, WAY_OUT, BAD_PHOTO].flatMap((one) => Object.values(one));
@@ -18,7 +19,10 @@ test('every sentence exists in all three languages and in its own letters', () =
     expect(hi).not.toMatch(/[\u0c00-\u0c7f]/);
     expect(en).toMatch(/^[\x20-\x7e\u00a0’“”]*$/);
   }
-  for (const lang of ['te', 'hi', 'en'] as const) expect(youLit(lang, 4)).toMatch(/4|four/);
+  for (const lang of ['te', 'hi', 'en'] as const) {
+    expect(youLit(lang, 4)).toMatch(/4|four/);
+    expect(ownLeft(lang, 4)).toContain('4');
+  }
 });
 
 test('a translated page has the same lines', () => {
@@ -48,6 +52,15 @@ describe('from a photo to the lines of a page', () => {
     expect(plain('very tired of sit-\nting by her sister')).toBe('very tired of sitting by her sister');
     expect(plain('# The **Rabbit-Hole** <b>x</b>')).toBe('The Rabbit-Hole x');
     expect(plain('a waist-coat-pocket')).toBe('a waist-coat-pocket');
+  });
+
+  test('a poster is no page of a book, and a page full of names or hard words is one', () => {
+    expect(runsOn(POSTER)).toBe(false);
+    for (const page of [...PAGES, OLD_PAGE]) expect(runsOn(page.passages.map((one) => one.text).join(' ')), page.id).toBe(true);
+    expect(runsOn('On Monday Ravi, Asha and Imran took the 7.15 train to New Delhi. “Where is Meena?” said Asha. Ravi looked at Imran.')).toBe(true);
+    expect(runsOn('In 1857 the Revolt began at Meerut on 10 May. Bahadur Shah Zafar, the last Mughal Emperor, was made its leader in Delhi.')).toBe(true);
+    // The driest page of a school book that we could think of.
+    expect(runsOn('Photosynthesis takes place in chloroplasts, which contain chlorophyll. Green plants absorb carbon dioxide through stomata, combine it with water and, using sunlight, produce glucose and oxygen.')).toBe(true);
   });
 
   test('page numbers, headers and descriptions of pictures do not count', () => {

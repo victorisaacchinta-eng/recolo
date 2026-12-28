@@ -43,12 +43,12 @@ export interface Server {
 
 /** A judge's link looks like recolo-read.vercel.app/?for=a-long-random-name */
 const link = () => new URLSearchParams(location.search).get('for') ?? undefined;
+const withLink = (path: string) => (link() ? `${path}?for=${encodeURIComponent(link()!)}` : path);
 
 export const server: Server = {
-  state: () => ask('state'),
+  state: () => ask(withLink('state')),
   open: (page, own) => ask('open', json({ page, own, link: link() })),
-  read: (photo) =>
-    ask(link() ? `read?for=${encodeURIComponent(link()!)}` : 'read', { method: 'POST', headers: { 'content-type': photo.type }, body: photo }, 40_000),
+  read: (photo) => ask(withLink('read'), { method: 'POST', headers: { 'content-type': photo.type }, body: photo }, 40_000),
   // The last of these calls also makes the lines and the questions, which takes a while.
   page: (job) => ask('page', json({ job }), 58_000),
   async say(question) {

@@ -1,7 +1,7 @@
 import type { Mode, OpenReply, PageReply, ReadReply, StateReply, TellReply } from '../shared/api.js';
-import { LANGS, pageById, type Lang, type Page } from '../shared/pages.js';
+import { LANGS, OLD_PAGE, pageById, type Lang, type Page } from '../shared/pages.js';
 import { isTooShort } from '../shared/rule.js';
-import { FEWEST_WORDS, isLatin, langOf, linesOf, pageFrom, proseOf, snippetsOf, type Outline } from '../shared/text.js';
+import { FEWEST_WORDS, isLatin, langOf, linesOf, pageFrom, proseOf, runsOn, snippetsOf, type Outline } from '../shared/text.js';
 import type { Trouble } from '../shared/words.js';
 import { secondsOfWav } from '../shared/wav.js';
 import { health, raiseAlarm } from './alarm.js';
@@ -17,7 +17,7 @@ import {
 } from './check.js';
 import { CounterDown, type Counter } from './counter.js';
 import { judgeAnswer, judgeTelling } from './judge.js';
-import { openPage, pay, payForPhoto, PURSES, today, voiceHasRoom, type Guest, type Purse } from './limits.js';
+import { giveBack, openPage, pay, payForPhoto, photosLeft, PURSES, today, voiceHasRoom, type Guest, type Purse } from './limits.js';
 import { practiceAnswer, practiceTelling } from './practice.js';
 import { Problem, type Job } from './problem.js';
 import type { Sarvam } from './sarvam.js';
@@ -143,13 +143,31 @@ async function guestOf(world: World, counter: Counter, request: Request, link: s
   };
 }
 
-/** GET /api/state: may we start, and with what? */
-export function state(world: World): Promise<Response> {
+const linkIn = (request: Request) => field.link(new URL(request.url).searchParams.get('for') ?? '');
+
+/** GET /api/state: may we start, with what, and how many own pages are left today? */
+export function state(world: World, request: Request): Promise<Response> {
   return guarded(world, () => 'judge', async () => {
     const { mode, settings } = await modeOf(world);
-    return send({ mode, maySpeak: mode === 'live', voices: settings?.voices ?? '' } satisfies StateReply);
+    const reply: StateReply = { mode, maySpeak: mode === 'live', voices: settings?.voices ?? '' };
+    if (mode !== 'live') return send(reply);
+    // Looking is not a visit, so no cookie is set here.
+    const { guest } = await guestOf(world, world.counter!, request, linkIn(request));
+    return send({ ...reply, ownLeft: await photosLeft(world.counter!, settings!, guest, world.now()) } satisfies StateReply);
   });
 }
+
+/** What a photo is known by while it is being read. */
+interface PhotoJob {
+  job: string;
+  until: number;
+  /** Who sent it and on which day, in case it has to be given back. */
+  id: string;
+  day: string;
+}
+
+/** The page that lies ready for people without a book. It is no page of their own. */
+const isOldPage = (text: string) => OLD_PAGE.passages.some((line) => text.includes(line.text));
 
 /** Which page is meant. An own page only counts with our seal, or strangers could use our key for their questions. */
 async function pageOf(world: World, id: unknown, own: unknown): Promise<Page | undefined> {
@@ -166,13 +184,22 @@ export function read(world: World, request: Request): Promise<Response> {
     if (mode !== 'live') throw new Problem('lamp-out');
     const photo = await readUpTo(request, MAX_PHOTO);
     const type = field.photo(photo);
-    const link = field.link(new URL(request.url).searchParams.get('for') ?? '');
-    const { guest, cookie } = await guestOf(world, world.counter!, request, link);
-    const refusal = await payForPhoto(world.counter!, settings!, guest, world.now());
+    const counter = world.counter!;
+    const { guest, cookie } = await guestOf(world, counter, request, linkIn(request));
+    const now = world.now();
+    const refusal = await payForPhoto(counter, settings!, guest, now);
     if (refusal) throw new Problem(refusal);
-    const job = await world.sarvam!.startReading(photo, type);
-    const until = world.now() + PAGE_HOURS * HOUR;
-    return send({ job: seal(await secretOf(world.counter!), 'job', { job, until }) } satisfies ReadReply, 200, { 'set-cookie': cookie });
+    const { id } = guest;
+    const day = today(now);
+    let job: string;
+    try {
+      job = await world.sarvam!.startReading(photo, type);
+    } catch (error) {
+      await giveBack(counter, settings!, day, id);
+      throw error;
+    }
+    const until = now + PAGE_HOURS * HOUR;
+    return send({ job: seal(await secretOf(counter), 'job', { job, until, id, day } satisfies PhotoJob) } satisfies ReadReply, 200, { 'set-cookie': cookie });
   });
 }
 
@@ -201,31 +228,40 @@ export function ownPage(world: World, request: Request): Promise<Response> {
   return guarded(world, () => 'read', async () => {
     mustBeOurPage(request);
     const fields = await readJson(request, ['job']);
-    const { mode } = await modeOf(world);
+    const { mode, settings } = await modeOf(world);
     if (mode !== 'live') throw new Problem('lamp-out');
     const counter = world.counter!;
     const secret = await secretOf(counter);
-    const known = open<{ job: string; until: number }>(secret, 'job', field.sealed(fields.job));
+    const known = open<PhotoJob>(secret, 'job', field.sealed(fields.job));
     if (!known || known.until < world.now()) throw new Problem('again');
 
     // One photo was paid for one page. Asking again and again does not make new ones.
-    const atMost = async (what: string, most: number) => {
+    const count = async (what: string) => {
       const key = `recolo:job:${known.job}:${what}`;
       const times = Number(await counter.run('INCR', key));
       await counter.run('EXPIRE', key, PAGE_HOURS * 3600);
-      if (times > most) throw new Problem('no-page');
+      return times;
     };
-    await atMost('asked', 120);
-    const blocks = await world.sarvam!.reading(known.job);
-    if (!blocks) return send({} satisfies PageReply);
-    await atMost('made', 3);
+    const doesNotCount = async () => {
+      if ((await count('back')) === 1) await giveBack(counter, settings!, known.day, known.id);
+    };
+    if ((await count('asked')) > 120) throw new Problem('slow');
+    try {
+      const blocks = await world.sarvam!.reading(known.job);
+      if (!blocks) return send({} satisfies PageReply);
+      if ((await count('made')) > 3) throw new Problem('slow');
 
-    const { title, text } = proseOf(blocks);
-    if (text.split(' ').length < FEWEST_WORDS || !isLatin(text)) throw new Problem('no-page');
-    const { snippets, shortened } = snippetsOf(text);
-    const page = await outlined(world.sarvam!, title, linesOf(snippets));
-    const own = seal(secret, 'own', { page, until: world.now() + GUEST_HOURS * HOUR } satisfies OwnPage);
-    return send({ page, own, shortened } satisfies PageReply);
+      const { title, text } = proseOf(blocks);
+      if (text.split(' ').length < FEWEST_WORDS || !isLatin(text) || !runsOn(text)) throw new Problem('no-page');
+      const { snippets, shortened } = snippetsOf(text);
+      const page = await outlined(world.sarvam!, title, linesOf(snippets));
+      if (isOldPage(text)) await doesNotCount();
+      const own = seal(secret, 'own', { page, until: world.now() + GUEST_HOURS * HOUR } satisfies OwnPage);
+      return send({ page, own, shortened } satisfies PageReply);
+    } catch (error) {
+      if (error instanceof Problem && error.trouble === 'no-page') await doesNotCount();
+      throw error;
+    }
   });
 }
 

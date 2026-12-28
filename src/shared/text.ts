@@ -103,6 +103,20 @@ export function isLatin(text: string): boolean {
   return letters.filter((one) => /\p{Script=Latin}/u.test(one)).length > letters.length * 0.8;
 }
 
+const SMALL = new Set(
+  'a an the of to in on at by for from with without into up down out over and or but so if as than that this these those then when where who what how is are was were be been am has have had do does did will would can could not no all i you he she it we they me him her us them my your his its our their there'.split(' '),
+);
+
+/**
+ * In every English sentence there are small words, also where it is full of
+ * names. On a poster and in code there are hardly any. The model lets posters
+ * through, so this looks first.
+ */
+export function runsOn(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  return words.filter((one) => SMALL.has(one)).length > words.length * 0.15;
+}
+
 /** What Sarvam 105B gives back for every line: what it says, and how to ask for it. Undefined if it forgot one. */
 export interface Outline {
   isProse: boolean;

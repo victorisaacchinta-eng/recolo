@@ -11,7 +11,7 @@ import { answersFor, sentencesFor } from './practice.js';
 import { Sheet } from './Sheet.js';
 import type { Sounds } from './sounds.js';
 import { hasStage, Stage } from './Stage.js';
-import { EAR, iTold, SAY, youLit } from './speech.js';
+import { EAR, iTold, ownLeft, SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
 import { Words } from './Words.js';
 
@@ -217,17 +217,19 @@ function Languages({ telling, view, t }: Side) {
   );
 }
 
-/** Opens the camera on a phone and the files on a computer. */
-function PhotoButton({ telling, children, className }: { telling: Telling; children: string; className: string }) {
+/** Opens the camera on a phone and the files on a computer. Says how often that still works today. */
+function PhotoButton({ telling, view, t, children, className }: Side & { children: string; className: string }) {
   const chosen = (event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? [];
     event.target.value = '';
     if (file) void telling.usePhoto(file);
   };
+  if (view.ownLeft === 0) return <p className="none-left">{t(SAY.noneLeft)}</p>;
   return (
     <label className={`photo-button ${className}`}>
       <input type="file" accept="image/*" onChange={chosen} />
       {children}
+      {view.ownLeft !== undefined && <small>{ownLeft(view.ui, view.ownLeft)}</small>}
     </label>
   );
 }
@@ -264,7 +266,7 @@ const canClose = ({ closed }: View) => closed === undefined || ['again', 'slow',
 
 /** The closed book under the lamp. The first thing that anybody sees. */
 function Start(side: Side) {
-  const { telling, view, t, next } = side;
+  const { view, t, next } = side;
   return (
     <>
       <div className="above start">
@@ -277,7 +279,7 @@ function Start(side: Side) {
         <button type="button" className="main" onClick={next}>
           {t(SAY.open)}
         </button>
-        <PhotoButton telling={telling} className="second">
+        <PhotoButton {...side} className="second">
           {t(SAY.fromMyBook)}
         </PhotoButton>
       </div>
@@ -303,7 +305,7 @@ function Reading(side: Side) {
           <button type="button" className="main" onClick={next}>
             {t(SAY.close)}
           </button>
-          <PhotoButton telling={telling} className="second">
+          <PhotoButton {...side} className="second">
             {t(SAY.fromMyBook)}
           </PhotoButton>
         </div>
@@ -332,16 +334,23 @@ function Photo({ photo }: { photo: NonNullable<View['photo']> }) {
 
 function Photographing(side: Side) {
   const { telling, view, t } = side;
-  const { state } = view.photo!;
+  const { state, free } = view.photo!;
   const works = state === 'looking' || state === 'reading';
+  // After the last photo of the day another one would only be refused. Then our pages are the way on.
+  const isLast = view.ownLeft === 0;
   return (
     <>
-      {works && (
-        <h1 className="above" role="status">
-          {t(state === 'looking' ? SAY.looking : SAY.readingIt)}
-        </h1>
+      {works ? (
+        <div className="above at-work" role="status">
+          <h1>{t(state === 'looking' ? SAY.looking : SAY.readingIt)}</h1>
+          <p>{t(view.hint ?? SAY.readingTakes)}</p>
+        </div>
+      ) : (
+        <div className="above">
+          <h1>{view.hint && t(view.hint)}</h1>
+          {free && <p>{t(SAY.notCounted)}</p>}
+        </div>
       )}
-      {view.hint && (works ? <Hint {...side} /> : <h1 className="above">{t(view.hint)}</h1>)}
       {!works && (
         <div className="handy">
           {state === 'good' ? (
@@ -349,9 +358,16 @@ function Photographing(side: Side) {
               {t(SAY.takeOld)}
             </button>
           ) : (
-            <PhotoButton telling={telling} className="main">
-              {t(SAY.anotherPhoto)}
-            </PhotoButton>
+            <>
+              {!isLast && (
+                <PhotoButton {...side} className="main">
+                  {t(SAY.anotherPhoto)}
+                </PhotoButton>
+              )}
+              <button type="button" className={isLast ? 'main' : 'second'} onClick={() => telling.choosePage((PAGES.find((one) => one === view.page) ?? PAGES[0]!).id)}>
+                {t(SAY.ourPage)}
+              </button>
+            </>
           )}
         </div>
       )}
@@ -640,7 +656,7 @@ function End({ theatre, sounds, ...side }: Side & { theatre: RefObject<Theatre |
             {t(SAY.closeAgain)}
           </button>
         )}
-        <PhotoButton telling={telling} className="second">
+        <PhotoButton {...side} className="second">
           {t(SAY.fromMyBook)}
         </PhotoButton>
       </div>

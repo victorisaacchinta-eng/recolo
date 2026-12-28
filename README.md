@@ -61,7 +61,7 @@ A photo is made smaller in your browser before it is sent, and the place where i
 
 - **No account.** Recolo does not ask who you are. A sealed cookie only knows a random number, so that the pages of a day can be counted.
 - **The key stays on the server.** Your browser never sees it. On every change a check looks for keys in all files, in the whole history and in the built page.
-- **A limit before every call.** Each visitor, each internet address, each page and each day has one, and it is counted before Sarvam is asked. An internet address is only kept scrambled, differently every day, and is gone after three days.
+- **A limit before every call.** Each visitor, each internet address, each page and each day has one, and it is counted before Sarvam is asked. The button for your own book says how many pages you have left today. A photo that is no page of a book does not count, up to five times a day. An internet address is only kept scrambled, differently every day, and is gone after three days.
 - **What a crash leaves behind:** the time, the job, one code word, the version and how often. There is no place in it for a voice, a photo, a text or a key.
 - **The page talks only to its own server.** The browser is told to refuse everything else, and nobody can put Recolo into a frame on another page.
 - **One switch turns every call to Sarvam off** within seconds, without publishing anything.
