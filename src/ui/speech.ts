@@ -25,7 +25,7 @@ export const SAY = {
   },
   /** Over every page that stands there in English. People expected the page itself in their language. */
   inEnglish: {
-    en: 'Read it in English. Then close the book and tell it in Telugu, Hindi or English.',
+    en: 'Read it in English. Then close it and tell it in Telugu, Hindi or English.',
     te: 'ఇంగ్లీష్‌లో చదవండి. తర్వాత పుస్తకం మూసి, తెలుగులో చెప్పండి.',
     hi: 'अंग्रेज़ी में पढ़िए। फिर किताब बंद करके, हिन्दी में बताइए।',
   },
@@ -40,7 +40,7 @@ export const SAY = {
   language: { en: 'Language', te: 'భాష', hi: 'भाषा' },
   readHere: { en: '', te: 'ఈ పేజీని తెలుగులో చదవండి', hi: 'यह पन्ना हिन्दी में पढ़िए' },
   readEnglish: { en: '', te: 'ఇంగ్లీష్‌లో చదవండి', hi: 'अंग्रेज़ी में पढ़िए' },
-  listen: { en: 'Listen to it', te: 'ఈ పేజీ వినండి', hi: 'यह पन्ना सुनिए' },
+  listen: { en: 'Listen', te: 'వినండి', hi: 'सुनिए' },
   pause: { en: 'Pause', te: 'ఆపండి', hi: 'रोकिए' },
   fromMyBook: { en: 'Use my own book', te: 'నా పుస్తకం', hi: 'मेरी किताब' },
   oldPage: { en: 'No book here? Take this old page', te: 'పుస్తకం దగ్గర లేదా? ఈ పాత పేజీ తీసుకోండి', hi: 'किताब पास नहीं है? यह पुराना पन्ना लीजिए' },

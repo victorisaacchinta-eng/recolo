@@ -418,7 +418,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .languages input:checked + span { color: var(--bright); border-color: var(--bright); }
 .languages input:focus-visible + span { outline: 2px solid var(--bright); outline-offset: 4px; border-radius: 2px; }
 .read-here { align-self: start; margin-top: 1.2rem; }
-.listen { min-width: 7.5em; margin-top: 0.7rem; white-space: nowrap; }
+.listen { min-width: 4em; margin-top: 0.7rem; white-space: nowrap; }
 .listen svg { width: 0.8em; height: 0.8em; margin-right: 0.4em; vertical-align: -0.02em; fill: currentColor; }
 .others small { display: inline-block; margin-left: 0.35rem; font-size: 0.8125rem; }
 .others { margin-top: 2.2rem; }
@@ -593,17 +593,21 @@ button:disabled { cursor: default; opacity: 0.55; }
 /* A tablet shows the other pages without scrolling. */
 @media (max-width: 60rem) and (min-height: 58rem) { .further { display: none; } }
 
+/* Most phones: the whole page and the buttons on one screen. */
+@media (max-width: 60rem) and (max-height: 50rem) {
+  .table[data-phase='reading'] .sheet { padding: 1.1rem 1.35rem 0.9rem; }
+  .table[data-phase='reading'] .title { font-size: 1.25rem; margin-bottom: 0.6rem; }
+  .table[data-phase='reading'] .text { font-size: 1.0625rem; line-height: 1.5; }
+}
+
 /* A phone whose browser shows its bars. Smaller letters, and the whole page still stands on one screen. */
 @media (max-width: 60rem) and (max-height: 45rem) {
   .table:is([data-phase='telling'], [data-phase='question']) .name { display: none; }
   .table:is([data-phase='telling'], [data-phase='question']) .book { margin-top: 0.4rem; }
-  .table[data-phase='reading'] .sheet { padding: 1.1rem 1.35rem 0.9rem; }
-  .table[data-phase='reading'] .title { font-size: 1.25rem; margin-bottom: 0.6rem; }
   /* At the end the scene, the page and the buttons need every line. The number stood on the button before. */
   .table[data-phase='end'] .photo-button small { display: none; }
   .table:not([data-phase='end']) .photo-button { padding-block: 0.35rem 0.25rem; line-height: 1.3; }
   .photo-button small { line-height: 1.15; }
-  .table[data-phase='reading'] .text { font-size: 1.0625rem; line-height: 1.5; }
   .above { margin-bottom: 0.7rem; }
   .now > .handy, .margin > .handy { padding-top: 0.65rem; }
 }

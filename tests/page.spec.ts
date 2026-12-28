@@ -145,16 +145,20 @@ for (const [width, height] of [[360, 640], [360, 740], [390, 780], [360, 560]] a
       await expect(page.locator('.languages')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.start')).toBeInViewport({ ratio: 1 });
       const further = page.getByRole('button', { name: SAY.others[lang] });
+      const under = (one: string) => page.evaluate((one) => document.querySelector(one)!.getBoundingClientRect().bottom - document.querySelector('.handy')!.getBoundingClientRect().top, one);
       for (const name of [SAY.open[lang], SAY.others[lang]]) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.photo-button')).toBeInViewport({ ratio: 1 });
       // The buttons do not stand on the book.
-      const [book, bar] = await page.evaluate(() => ['.book', '.handy'].map((one) => document.querySelector(one)!.getBoundingClientRect()));
-      expect(book!.bottom).toBeLessThanOrEqual(bar!.top + 1);
+      expect(await under('.book')).toBeLessThanOrEqual(1);
       await further.click();
       await expect(page.locator('.others')).toBeInViewport({ ratio: 1 });
       await page.locator('.others button').nth(1).click();
       await expect(page.locator('.sheet .title')).toHaveText('Down the Rabbit-Hole');
       await expect(page.locator('.intro h1')).toHaveText(SAY.inEnglish[lang]);
+      // The first page is there from its first word to its last.
+      await page.locator('.others button').first().click();
+      await expect(page.locator('.sheet .title')).not.toHaveText('Down the Rabbit-Hole');
+      await expect.poll(() => under('.sheet .text')).toBeLessThanOrEqual(2);
       await context.close();
     }
   });
