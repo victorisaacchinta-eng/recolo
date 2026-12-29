@@ -59,7 +59,8 @@ export const SAY = {
     hi: 'आपकी आवाज़ और फ़ोटो समझने के लिए Sarvam AI के पास जाती हैं। Recolo न आवाज़ रखता है, न फ़ोटो, न शब्द। Sarvam फ़ोटो 45 दिन तक रख सकता है।',
   },
 
-  tell: { en: 'Tell me what you remember.', te: 'గుర్తున్నది చెప్పండి.', hi: 'जो याद है, सुनाइए।' },
+  /** Nobody has to repeat the page. The meaning is enough. */
+  tell: { en: 'Tell it in your own words.', te: 'మీ మాటల్లో చెప్పండి.', hi: 'अपने शब्दों में बताइए।' },
   start: {
     en: 'Start anywhere. One small thing is enough.',
     te: 'ఎక్కడి నుంచైనా మొదలుపెట్టండి. ఒక్క చిన్న విషయం చాలు.',
@@ -167,6 +168,7 @@ export const EAR = {
   youSaid: { en: 'You said:', te: 'మీరు అన్నది:', hi: 'आपने कहा:' },
   found: { en: 'Yes, that is on the page.', te: 'అవును, ఇది పేజీలో ఉంది.', hi: 'हाँ, यह पन्ने पर है।' },
   notFound: { en: 'I do not find that on this page.', te: 'ఇది ఈ పేజీలో కనిపించలేదు.', hi: 'यह इस पन्ने पर नहीं मिला।' },
+  stuck: { en: 'Stuck? Press “Ask\u00a0me”.', te: 'గుర్తు రావడం లేదా? “నన్ను\u00a0అడగండి” నొక్కండి.', hi: 'याद नहीं आ रहा? “मुझसे\u00a0पूछिए” दबाइए।' },
 } as const satisfies Record<string, Sentence>;
 
 export const NO_EARS: Record<NoEars, Sentence> = {

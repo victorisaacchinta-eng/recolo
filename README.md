@@ -4,7 +4,14 @@ Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you 
 
 We forget most of what we read, and we notice it only when somebody asks. Recolo asks. A book stands under a lamp. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
 
-**Try it:** https://recolo-read.vercel.app
+**Try it:** https://recolo-read.vercel.app  
+**See it in 82 seconds:** https://youtu.be/F-raUKFLQoE
+
+## How it works
+
+1. **Read** the page, or listen to it.
+2. **Close the book** and say what you remember, in your own words. A line lights up when you told what it means. You do not have to repeat it word for word.
+3. **Press "I am done"** to see the lines you left out. If you get stuck before, press "Ask me".
 
 Allow the microphone, close the book and start anywhere. If you cannot speak right now, press "Type". There is a limit for each visitor and day, because every sentence costs a little. If the word "Practice" stands at the top, the page plays with recorded answers and cannot hear you.
 
@@ -47,7 +54,7 @@ The rule is one short file: [`src/shared/rule.ts`](src/shared/rule.ts).
 - **Sarvam 105B** says what each line of it is about and writes the questions in three languages. It never writes the words of the page, they always come from the photo.
 - **Saaras** hears you. You do not have to say which language you speak, and you can mix them.
 - **Prism** judges every sentence.
-- **Bulbul** asks the questions aloud. It has also read our own pages aloud once, for people who would rather listen. Those sound files lie ready in `public/voice/page`.
+- **Bulbul** asks the questions about a page from your own book aloud. On our own three pages the questions are only written. It has also read those pages aloud once, for people who would rather listen. The sound files lie ready in `public/voice/page`.
 
 All five have answered with a real key since 25 December. The first sentence typed in Telugu on the live page came back with 97 for the line it told and at most 4 for the six others.
 
