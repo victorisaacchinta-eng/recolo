@@ -70,7 +70,7 @@ export class Theatre {
   private readonly queue: number[] = [];
   private hushed = false;
   private lampOn = 0;
-  private brightness = 0.13;
+  private brightness = 0.34;
   private gloom = DARK;
   private wanted: { then?: (() => void) | undefined } | undefined;
   private ends: (() => void) | undefined;
@@ -440,7 +440,7 @@ export class Theatre {
     this.lamp.intensity = this.lampNow;
     this.spot.intensity = this.spotNow * 2.2;
     this.spot.target.position.lerp(this.aim, Math.min(1, seconds * 6));
-    this.brightness += (0.13 + 0.72 * bright ** 1.15 - this.brightness) * Math.min(1, seconds * 3);
+    this.brightness += (0.34 + 0.62 * bright ** 1.15 - this.brightness) * Math.min(1, seconds * 3);
     this.page.color.setScalar(this.brightness);
 
     const { lean, eye } = this;
