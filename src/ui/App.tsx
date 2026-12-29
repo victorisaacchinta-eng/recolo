@@ -581,7 +581,11 @@ function Said({ view, t, narrow }: Pick<Side, 'view' | 't'> & { narrow: boolean 
         <span className="you">{t(EAR.youSaid)}</span> <span className="words">{words}</span>
       </p>
       {!loose && <p className="verdict">{t(EAR.found)}</p>}
-      {loose && !hint && <p className="verdict">{t(EAR.notFound)}</p>}
+      {loose && !hint && (
+        <p className="verdict">
+          {t(EAR.notFound)} {!question && t(EAR.stuck)}
+        </p>
+      )}
     </div>
   );
 }
