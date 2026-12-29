@@ -46,7 +46,7 @@
 /* The play begins: the curtain gives way and the trimming goes up, so the words stand free. */
 .table:not([data-phase='cover']) .curtain.left { transform: translateX(calc(var(--away) * -1)); }
 .table:not([data-phase='cover']) .curtain.right { transform: translateX(var(--away)) scaleX(-1); }
-.table:not([data-phase='cover']) .world .valance { transform: translateY(-34%); }
+.table:not([data-phase='cover']) .world .valance { transform: translateY(-70%); }
 
 /* In the dark the room waits. Every line that is told gives it back some light. */
 .world .gloom { background: rgb(12 2 8 / 0.62); opacity: 0; transition: opacity 1s var(--ease-turn); }
@@ -159,8 +159,7 @@
   .table[data-phase='cover'] .world .side { background: radial-gradient(ellipse 46% 66% at 64% 44%, rgb(14 4 16 / 0.55), rgb(14 4 16 / 0.36) 60%, transparent); }
 }
 @media (max-width: 60rem) {
-  .table { --side: 14vw; --away: 64%; }
-  .table:not([data-phase='cover']) .world .valance { transform: translateY(-58%); }
+  .table { --side: 14vw; --away: 74%; }
   .margin > .handy, .now > .handy { background: var(--booth); box-shadow: 0 -1px 0 rgb(233 183 102 / 0.5), 0 -0.6rem 1.2rem rgb(16 5 12 / 0.45); }
   .margin > .handy::before { background: linear-gradient(transparent, var(--booth)); }
   .now .actions { gap: 0.5rem 1.05rem; }
