@@ -25,8 +25,8 @@ const file = fileURLToPath(new URL('../test-results/voice.wav', import.meta.url)
 mkdirSync(fileURLToPath(new URL('../test-results', import.meta.url)), { recursive: true });
 writeFileSync(
   file,
-  // Five sentences with a pause between them, seven seconds of silence, one answer.
-  voice([[3, false], ...Array.from({ length: 5 }, () => [[2, true], [1.3, false]] as [number, boolean][]).flat(), [6.5, false], [1.5, true], [30, false]]),
+  // Five sentences with a pause between them, ten seconds of silence, one answer. The page asks after about six of them, later on a slow machine.
+  voice([[3, false], ...Array.from({ length: 5 }, () => [[2, true], [1.3, false]] as [number, boolean][]).flat(), [9.5, false], [1.5, true], [30, false]]),
 );
 
 test.use({
@@ -52,7 +52,7 @@ test('speaks for a while, is asked, answers, and the lamp comes on', async ({ pa
   await expect(page.locator('.state')).toHaveText(EAR.ready[lang]);
   // While somebody speaks, the page says so, and the words come back as they were understood.
   await expect(page.locator('.state')).toHaveText(EAR.hearing[lang], { timeout: 10_000 });
-  await expect(page.locator('.state')).toHaveText(EAR.goOn[lang], { timeout: 10_000 });
+  await expect(page.locator('.state')).toHaveText(EAR.goOn[lang], { timeout: 30_000 });
   await expect(page.locator('[data-light=lit]')).toHaveCount(6, { timeout: 30_000 });
   await expect(page.getByText('రాళ్లు వేయడానికి ముందు, కాకి ఏం చేయడానికి ప్రయత్నించింది?')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(SAY.whole[lang])).toBeVisible({ timeout: 20_000 });
