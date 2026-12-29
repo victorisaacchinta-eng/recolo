@@ -1,0 +1,172 @@
+/* The theatre around the book. It comes after styles.css and only gives the page its room, its gold and its pictures. */
+:root {
+  --gold: #e9b766;
+  --gold-bright: #ffe0a3;
+  --gilt-face: linear-gradient(180deg, #fff0c4, #ffcf77 48%, #ec9f3f);
+  --gilt-face-near: linear-gradient(180deg, #fff6da, #ffd98d 48%, #f4ad50);
+  --ivory: #fff1d3;
+  --ivory-soft: #f0dcc0;
+  --booth: #10050c;
+  --booth-soft: #1d0912;
+  --reads: 0 1px 2px rgb(10 2 8 / 0.75), 0 0 1.1rem rgb(10 2 8 / 0.65);
+}
+
+/* The room */
+.world { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.world i { position: absolute; inset: 0; display: block; }
+.table { --side: 15vw; --away: 56%; }
+.world .wall { background: radial-gradient(ellipse 70% 70% at 50% 34%, #8c1f3a 0%, #5a1128 38%, #2a0715 74%, #14030b 100%); }
+.world .glow {
+  background: radial-gradient(ellipse 46% 62% at 50% 46%, rgb(255 190 104 / 0.5), rgb(255 130 80 / 0.16) 52%, transparent 74%);
+  transition: opacity 1s var(--ease-turn);
+}
+.world .floor {
+  top: auto;
+  height: 24%;
+  background:
+    linear-gradient(rgb(20 4 8 / 0.75), rgb(20 4 8 / 0) 30%, rgb(10 2 5 / 0.8)),
+    repeating-linear-gradient(90deg, #6e3417 0 3.6rem, #532410 3.6rem 3.72rem, #7b3d1c 3.72rem 7.1rem, #4b1f0d 7.1rem 7.2rem);
+}
+.world .curtain {
+  inset: 0 auto 0 0;
+  width: var(--side);
+  background: url('/world/curtain.webp') 100% 0 / 100% 100%;
+  transform-origin: 0 0;
+  transition: transform 1.2s var(--ease-turn);
+}
+.world .curtain::after { content: ''; position: absolute; inset: 0 auto 0 99%; width: 1.4rem; background: linear-gradient(90deg, rgb(0 0 0 / 0.5), transparent); }
+.world .curtain.right { inset: 0 0 0 auto; transform-origin: 50% 0; transform: scaleX(-1); }
+.valance {
+  height: clamp(6.6rem, 17vh, 10rem);
+  background: url('/world/valance.webp') 50% 0 / clamp(24rem, 60vw, 54rem) 100% repeat-x;
+  filter: drop-shadow(0 0.5rem 0.7rem rgb(0 0 0 / 0.55));
+}
+.world .valance { bottom: auto; transition: transform 1.2s var(--ease-turn); }
+
+/* The play begins: the curtain gives way and the trimming goes up, so the words stand free. */
+.table:not([data-phase='cover']) .curtain.left { transform: translateX(calc(var(--away) * -1)); }
+.table:not([data-phase='cover']) .curtain.right { transform: translateX(var(--away)) scaleX(-1); }
+.table:not([data-phase='cover']) .world .valance { transform: translateY(-34%); }
+
+/* In the dark the room waits. Every line that is told gives it back some light. */
+.world .gloom { background: rgb(12 2 8 / 0.62); opacity: 0; transition: opacity 1s var(--ease-turn); }
+.table:is([data-phase='telling'], [data-phase='question']) .world .gloom { opacity: calc(0.9 - var(--told) * 0.9); }
+.table:is([data-phase='telling'], [data-phase='question']) .world .glow { opacity: calc(0.25 + var(--told) * 0.9); }
+
+/* The curtain closes with the book and opens on the dark stage. A question in between does not play it again. */
+.table:is([data-phase='telling'], [data-phase='question']) .curtain.left { animation: draw-left 1.7s var(--ease-turn); }
+.table:is([data-phase='telling'], [data-phase='question']) .curtain.right { animation: draw-right 1.7s var(--ease-turn); }
+@keyframes draw-left {
+  0%, 100% { transform: translateX(calc(var(--away) * -1)); }
+  42%, 52% { transform: scaleX(3.4); }
+}
+@keyframes draw-right {
+  0%, 100% { transform: translateX(var(--away)) scaleX(-1); }
+  42%, 52% { transform: translateX(-120%) scaleX(-3.4); }
+}
+
+/* The first moment: a closed curtain, and then the book. */
+.opening { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; animation: gone 1ms linear 1.9s both; }
+.opening i { position: absolute; inset: 0 auto 0 0; display: block; }
+.opening :is(.left, .right) { width: 52%; background: #5a0f22 url('/world/curtain.webp') 100% 0 / 100% 100%; }
+.opening .left { transform-origin: 0 0; animation: open-left 1.4s var(--ease-turn) 320ms both; }
+.opening .right { inset: 0 0 0 auto; transform-origin: 100% 0; animation: open-right 1.4s var(--ease-turn) 320ms both; }
+.opening .valance { inset: 0 0 auto; animation: fade 260ms linear 1.6s both; }
+@keyframes open-left { from { transform: none; } to { transform: translateX(-31%) scaleX(0.3); } }
+@keyframes open-right { from { transform: translateX(-100%) scaleX(-1); } to { transform: translateX(1%) scaleX(-0.3); } }
+@keyframes fade { to { opacity: 0; } }
+@keyframes gone { to { visibility: hidden; } }
+
+/* What was remembered rises as sparks when the light is back. */
+.sparks b {
+  position: absolute;
+  bottom: -3%;
+  left: var(--at);
+  width: var(--big);
+  height: var(--big);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7d8, #ffd27a 45%, transparent 72%);
+  opacity: 0;
+}
+.table[data-phase='end'] .sparks b { animation: spark var(--takes) cubic-bezier(0.3, 0.1, 0.5, 1) var(--waits) 2 both; }
+@keyframes spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  12% { opacity: 1; }
+  70% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(var(--far), -96vh) scale(1.1); }
+}
+
+/* Gold buttons */
+.main {
+  color: #2a1203;
+  background: var(--gilt-face);
+  border-radius: 0.7rem;
+  box-shadow: inset 0 1px 0 #fffbe9, inset 0 -2px 0 #b8691f, 0 0.5rem 1.4rem rgb(0 0 0 / 0.45), 0 0.2rem 1.6rem rgb(255 178 84 / 0.28);
+}
+.second { border-radius: 0.7rem; border: 1.5px solid var(--gold); color: var(--ivory); background: rgb(28 8 12 / 0.55); }
+.photo-button.second small { color: #f3d9ab; }
+.quiet { text-decoration-color: #c79a58; }
+
+/* The other stories are small stages: pictures of our own paper theatre. */
+.others ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; margin-top: 0.7rem; }
+.others li { margin: 0; }
+.others .quiet {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--ivory);
+  background: var(--booth-soft);
+  border: 1.5px solid rgb(233 183 102 / 0.55);
+  border-radius: 0.7rem;
+  box-shadow: 0 0.5rem 1.2rem rgb(0 0 0 / 0.35);
+}
+.others .quiet::before { content: ''; display: block; aspect-ratio: 480 / 330; background: var(--poster) 50% 40% / cover; }
+.others .label { display: block; padding: 0.5rem 0.7rem 0.55rem; font-size: 1rem; line-height: 1.3; }
+.others .label small { margin: 0; font-size: 0.875rem; line-height: 1.3; color: #ecd3aa; }
+/* The last one lies across, so no corner stays empty. */
+.others li:last-child { grid-column: 1 / -1; }
+.others li:last-child .quiet { display: grid; grid-template-columns: 34% 1fr; align-items: center; }
+.others li:last-child .quiet::before { aspect-ratio: auto; height: 100%; min-height: 4.2rem; background-position: 50% 12%; }
+
+@media (hover: hover) {
+  .main:hover { background: var(--gilt-face-near); }
+  .second:hover { border-color: var(--gold-bright); background: rgb(60 20 22 / 0.6); }
+  .others .quiet { transition: transform 200ms var(--ease-out), border-color 200ms linear; }
+  .others .quiet:hover { transform: translateY(-3px); border-color: var(--gold-bright); }
+}
+
+/* The microphone burns. */
+.ear:is([data-state='ready'], [data-state='hearing'], [data-state='heard'], [data-state='nothing']) .mic {
+  background: radial-gradient(circle at 38% 30%, #fff6da, #ffcf77 46%, #f0913a);
+  border-color: #ffe7b0;
+  box-shadow: 0 0.1rem 1.4rem rgb(255 170 80 / 0.65), 0 0.2rem 3.4rem rgb(255 140 60 / 0.35);
+}
+.ear[data-state='hearing'] .mic { outline: 6px solid rgb(255 190 110 / 0.38); box-shadow: 0 0.1rem 2rem rgb(255 190 100 / 0.95), 0 0.2rem 5rem rgb(255 150 70 / 0.6); }
+
+/* Words on velvet stay easy to read. */
+.start h1, .start p, .above h1, .others > p, .small, .name { text-shadow: var(--reads); }
+.table:is([data-phase='telling'], [data-phase='question'], [data-phase='end']) .margin { text-shadow: var(--reads); }
+.small, .now :is(.quiet, .said, .field label), .keep, .keep .quiet { color: var(--ivory-soft); }
+.languages, .others > p { color: #f7e4c6; }
+.margin > .handy, .now > .handy { background: none; }
+.world .side { opacity: 0; }
+@media (min-width: 60.01rem) {
+  .valance { height: clamp(5.4rem, 12.5vh, 9rem); }
+  .world .side { opacity: 1; background: radial-gradient(ellipse 34% 60% at 80% 36%, rgb(14 4 16 / 0.62), rgb(14 4 16 / 0.4) 55%, transparent); }
+  .table[data-phase='cover'] .world .side { background: radial-gradient(ellipse 46% 66% at 64% 44%, rgb(14 4 16 / 0.55), rgb(14 4 16 / 0.36) 60%, transparent); }
+}
+@media (max-width: 60rem) {
+  .table { --side: 14vw; --away: 64%; }
+  .table:not([data-phase='cover']) .world .valance { transform: translateY(-58%); }
+  .margin > .handy, .now > .handy { background: var(--booth); box-shadow: 0 -1px 0 rgb(233 183 102 / 0.5), 0 -0.6rem 1.2rem rgb(16 5 12 / 0.45); }
+  .margin > .handy::before { background: linear-gradient(transparent, var(--booth)); }
+  .now .actions { gap: 0.5rem 1.05rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening, .sparks { display: none; }
+  .world i { transition: none !important; animation: none !important; }
+}

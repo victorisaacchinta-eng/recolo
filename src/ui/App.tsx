@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties, type FormEvent, type RefObject } from 'react';
 import type { Theatre } from '../theatre/theatre.js';
 import { LANGS, PAGES, type Lang, type Page } from '../shared/pages.js';
 import { TROUBLE, type Sentence } from '../shared/words.js';
@@ -14,6 +14,7 @@ import type { Sounds } from './sounds.js';
 import { hasStage, Stage } from './Stage.js';
 import { EAR, iTold, ownLeft, SAY, youLit } from './speech.js';
 import type { Note, Telling, View } from './telling.js';
+import { World } from './World.js';
 import { Words } from './Words.js';
 
 const NAMES: Record<Lang, string> = { te: 'తెలుగు', hi: 'हिन्दी', en: 'English' };
@@ -137,7 +138,7 @@ export function App({ telling, sounds }: { telling: Telling; sounds: Sounds }) {
 
   return (
     <main className="table" ref={table} data-phase={phase} data-hush={isTelling && view.busy} data-stage={stands}>
-      <div className="lamplight" aria-hidden="true" />
+      <World told={view.lit.length / page.passages.length} />
       <header className="name">
         <span lang="en">Recolo</span>
         {view.mode === 'practice' && <span className="practice">{t(SAY.practice)}</span>}
@@ -261,14 +262,14 @@ function OtherPages({ telling, view, t, except }: Side & { except?: Page | undef
       <ul>
         {PAGES.filter((page) => page !== except && (page !== view.page || view.phase === 'photo')).map((page) => (
           <li key={page.id}>
-            <button type="button" className="quiet" onClick={() => telling.choosePage(page.id)}>
-              <Title page={page} ui={view.ui} />
+            <button type="button" className="quiet" style={{ '--poster': `url(/world/${page.id}.webp)` } as CSSProperties} onClick={() => telling.choosePage(page.id)}>
+              <span className="label"><Title page={page} ui={view.ui} /></span>
             </button>
           </li>
         ))}
         <li>
-          <button type="button" className="quiet" onClick={() => void telling.useOldPage()}>
-            {t(SAY.oldPage)}
+          <button type="button" className="quiet" style={{ '--poster': 'url(/old-page.webp)' } as CSSProperties} onClick={() => void telling.useOldPage()}>
+            <span className="label">{t(SAY.oldPage)}</span>
           </button>
         </li>
       </ul>

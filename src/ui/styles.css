@@ -19,8 +19,7 @@
 
 :root {
   /* Measured from photos of real lamps on real tables, then made brighter for reading. */
-  --table-dark: #1b1209;
-  --table-lit: #3b2109;
+  --table-dark: #1a060e;
   --paper-dark: #392b1e;
   --paper: #f5e2c4;
   --paper-edge: #dcc39c;
@@ -68,24 +67,6 @@ h1:focus { outline: none; }
   padding-bottom: 4rem;
   overflow: clip;
 }
-.lamplight {
-  position: fixed;
-  z-index: -1;
-  pointer-events: none;
-  inset: 0;
-  opacity: var(--lamp);
-  background: url('/grain.png'), radial-gradient(ellipse 75% 95% at 46% 38%, #55310f 0%, var(--table-lit) 42%, var(--table-dark) 100%);
-}
-/* On the start screen the room is darker, so that the beam can be seen. */
-.lamplight::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('/grain.png'), radial-gradient(ellipse 90% 80% at var(--room-x, 50%) 30%, #3a2009 0%, #26170a 48%, var(--table-dark) 100%);
-  opacity: 0;
-  transition: opacity 1.1s var(--ease-turn);
-}
-.table[data-phase='cover'] .lamplight::after { opacity: 1; }
 .name {
   position: relative;
   z-index: 1;
@@ -510,7 +491,6 @@ button:disabled { cursor: default; opacity: 0.55; }
 :is(:lang(te), :lang(hi)) .start h1 { font-family: var(--voice); font-size: clamp(2.6rem, 4.2vw, 3.9rem); line-height: 1.24; letter-spacing: 0; }
 .table[data-phase='cover'] .small { max-width: 34rem; }
 
-@media (min-width: 60.01rem) { .lamplight { --room-x: 24%; } }
 /* One thing to do next, and it is the largest, on a wide screen too. */
 @media (min-width: 60.01rem) { .margin > .handy > .main { min-width: 14rem; font-size: 1.3125rem; text-align: center; align-items: center; } }
 
