@@ -2,7 +2,7 @@
 
 Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you remember lights up.
 
-We forget most of what we read, and we notice it only when somebody asks. Recolo asks. A book stands under a lamp. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
+We forget most of what we read, and we notice it only when somebody asks. Recolo asks. The curtain opens, and a book stands on a small stage. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the curtain closes, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
 
 **Try it:** https://recolo-read.vercel.app  
 **See it in 82 seconds:** https://youtu.be/F-raUKFLQoE
@@ -83,7 +83,7 @@ What this does not solve: somebody with many devices can use up the visitors' pa
 |---|---|
 | `src/shared` | The pages, the rule, the recorded numbers, every sentence that can go wrong |
 | `src/server` | Reading, hearing, judging, asking, and the limits |
-| `src/ui` | The table, the lamp, the microphone, the camera |
+| `src/ui` | The theatre around the book, the lamp, the microphone, the camera |
 | `src/theatre` | The paper theatre: cut-out engravings that stand up when you remember a line |
 | `api` | The ways into the server |
 | `public` | Type, sounds, the cover and the photo of the old page |
@@ -97,7 +97,7 @@ A team of four, for the Sarvam Year-End Hackathon, 25 to 30 December 2026.
 
 The code is under the MIT License. The start screen is remixed from three free pages by Instalanding, also MIT: the lamp and its beams from [Stage Light Launch Page](https://instalanding.ai/prompt/stage-light-launch-page), the fold of the cover from [Foldwise AI Product Designer Page](https://instalanding.ai/prompt/foldwise-ai-product-designer-page), the words that light one by one from [Speech Console Dashboard](https://instalanding.ai/prompt/speech-console-dashboard).
 
-The cover is from a copy of [The Fables of Aesop](https://archive.org/details/fablesofaesopwit00herr), New York, Hurd and Houghton, 1869, scanned by the Boston Public Library and not in copyright. The gilded bird at the top left stands well for our first page. The type is Literata and Anek, both under the SIL Open Font License. The notes of the harp, the falling book cover, the paper, the pebbles, the water and the wings are made from recordings of the Versilian Community Sample Library, CC0. The drops are calculated. The old page is from a copy of Alice's Adventures in Wonderland printed in Chicago in 1900, scanned by the Library of Congress, in the public domain.
+The cover is from a copy of [The Fables of Aesop](https://archive.org/details/fablesofaesopwit00herr), New York, Hurd and Houghton, 1869, scanned by the Boston Public Library and not in copyright. The gilded bird at the top left stands well for our first page. The velvet, the gold trimming and the boards are drawn by our own code, and the small pictures of the other stories show our own paper theatre. The type is Literata and Anek, both under the SIL Open Font License. The notes of the harp, the falling book cover, the paper, the pebbles, the water and the wings are made from recordings of the Versilian Community Sample Library, CC0. The drops are calculated. The old page is from a copy of Alice's Adventures in Wonderland printed in Chicago in 1900, scanned by the Library of Congress, in the public domain.
 
 The paper theatre is cut from old engravings, all out of copyright. We cut them out and coloured them ourselves.
 

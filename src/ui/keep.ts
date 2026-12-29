@@ -22,7 +22,7 @@ function paint(card: CanvasRenderingContext2D, scene: HTMLCanvasElement, { title
   const wide = WIDE / OVERHANG;
   const left = (WIDE - wide) / 2;
   const top = 60 + STAGE;
-  card.fillStyle = '#1b1209';
+  card.fillStyle = '#1a060e';
   card.fillRect(0, 0, WIDE, HIGH);
   card.fillStyle = paper!;
   card.fillRect(left, top, wide, 330);

@@ -8,6 +8,7 @@ import { preparePhoto } from './photo.js';
 import { server } from './server.js';
 import { Sounds } from './sounds.js';
 import './styles.css';
+import './world.css';
 import { Telling } from './telling.js';
 
 // A phone in Telugu or Hindi gets everything in its own language. Everybody else can choose.

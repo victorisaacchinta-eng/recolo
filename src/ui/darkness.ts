@@ -6,14 +6,14 @@
  * browser makes the edges soft while stretching it.
  */
 const SCALE = 0.25;
-const DARK = '#392b1e';
-/** The dark is not the same everywhere: warm where the stage stands behind the page, and then it runs out into the table. */
-const NIGHT = [[0, '#6b4a28'], [0.38, '#432f1c'], [0.72, '#291c10'], [1, '#1d140b']] as const;
+const DARK = '#3a1020';
+/** The dark is not the same everywhere: warm where the stage stands behind the page, and then it runs out into the room. */
+const NIGHT = [[0, '#8a2a3a'], [0.38, '#58172a'], [0.72, '#360d1d'], [1, '#210812']] as const;
 /** The colour of the lamp where it has just arrived. A moment later the paper has its own colour. */
 const WARM = '#ffb765';
 
-/** Lamplight that runs out does not turn grey, it turns to amber. The darkness beside the words takes this colour. */
-const EMBER = '#6e431d';
+/** Lamplight that runs out does not turn grey, it turns to this colour. The darkness beside the words takes it. */
+const EMBER = '#8c3a26';
 
 /** First the words stand in the margin. Then, after a breath, the light comes. */
 const BREATH = 420;
