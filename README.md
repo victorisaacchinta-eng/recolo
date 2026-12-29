@@ -5,7 +5,7 @@ Read a page. Close it. Tell it back in Telugu, Hindi or English. Every line you 
 We forget most of what we read, and we notice it only when somebody asks. Recolo asks. The curtain opens, and a book stands on a small stage. You open it and read one page, or take a photo of a page from your own English book. Then the book falls shut, the curtain closes, the lamp goes out, and you say in your own language what you remember. A line lights only when you really said what stands in it. At the end Recolo asks about one line you left out.
 
 **Try it:** https://recolo-read.vercel.app  
-**See it in 82 seconds:** https://youtu.be/F-raUKFLQoE
+**See it in 82 seconds:** https://youtu.be/5ICmbqdqZow
 
 ## How it works
 
